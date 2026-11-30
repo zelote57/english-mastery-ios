@@ -17,6 +17,11 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     GENERATE_INFOPLIST_FILE: true
 
+packages:
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 2.25.9
+
 targets:
   EnglishMastery:
     type: application
@@ -28,6 +33,11 @@ targets:
       - path: ../knowledge-base
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.englishmastery.app

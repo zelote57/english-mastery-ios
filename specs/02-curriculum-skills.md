@@ -70,6 +70,8 @@
 ## Assessment Structure & Rubrics
 - **Skill Assessment Length:** 15 questions per `Attempt` (`attemptType: "skillAssessment"`, `totalQuestions: 15`), drawn from a `>15` question bank per skill. The current sampler shuffles and prioritizes unanswered or previously missed questions, then fills from the remaining questions; multiple-choice options are shuffled. RAG-assisted contextual variation is not implemented.
 - **Placement Test Length:** 18 diagnostic questions (`attemptType: "placementTest"`, `skillId: nil`, `totalQuestions: 18`), using 2 `isPlacementEligible == true` questions per phase from `A1` to `B2_ADV`, evaluated sequentially (both must be correct to advance; first phase below `2.0 / 2.0` sets target $K$, capped at Phase 9 `B2_ADV`).
+- Placement also pauses for immediate feedback on a zero-point answer. Learning from that
+  feedback may influence subsequent placement answers; the recorded answers are not changed.
 - **Question Types (`04-data-models.json`):**
   - All four types use binary grading (`+1.0` or `0.0`) against `correctAnswer` and `acceptedSynonyms`.
 - **Deterministic Offline Grading Rule:**

@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Diagnostic 18-question placement flow (`2` per phase, no mid-test RAG interruptions).
 struct PlacementTestView: View {
     let coordinator: AppCoordinator
     @State private var viewModel: PlacementTestViewModel
 
     init(coordinator: AppCoordinator, questions: [Question]) {
         self.coordinator = coordinator
-        self._viewModel = State(initialValue: PlacementTestViewModel(questions: questions))
+        self._viewModel = State(initialValue: PlacementTestViewModel(questions: questions, skills: coordinator.skills))
     }
 
     var body: some View {
@@ -32,11 +31,20 @@ struct PlacementTestView: View {
                     }
                 }
             }
+            .sheet(isPresented: $viewModel.showingFeedback) {
+                AssessmentFeedbackSheet(feedback: viewModel.feedback, onContinue: advance)
+            }
         }
     }
 
     private func submitCurrent() {
         viewModel.submitCurrentAnswer { submissions in
+            try coordinator.completePlacementTest(submissions: submissions)
+        }
+    }
+
+    private func advance() {
+        viewModel.advance { submissions in
             try coordinator.completePlacementTest(submissions: submissions)
         }
     }

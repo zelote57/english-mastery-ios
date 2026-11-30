@@ -40,20 +40,7 @@ struct TestView: View {
                 }
             }
             .sheet(isPresented: $viewModel.showingFeedback) {
-                NavigationStack {
-                    ScrollView {
-                        Text(LocalizedStringKey(viewModel.feedback))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                    }
-                    .navigationTitle("Feedback")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Continue", action: advance)
-                        }
-                    }
-                }
-                .interactiveDismissDisabled()
+                AssessmentFeedbackSheet(feedback: viewModel.feedback, onContinue: advance)
             }
         }
     }

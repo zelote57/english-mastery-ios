@@ -4,7 +4,8 @@
 The navigation below describes the target flow. Currently `ModelGateView` loads the local
 curriculum without downloading a model, and `TestView` displays and persists a deterministic
 Spanish fallback based on the skill, question, and answer, with specific rules for the 16
-preposition questions. It does not retrieve RAG context,
+preposition questions, the 16 pronoun questions, and all 18 placement questions. Placement also displays feedback immediately;
+it does not retrieve RAG context,
 run an LLM, or stream generated feedback. Model provisioning and dynamic explanations are
 planned for Milestone 4. A separate diagnostic-only build presents the device benchmark
 screen described in `06-roadmap-milestones.md`, without changing learner progress.
@@ -32,7 +33,7 @@ App Launch
 ┌───────────────────┐
 │  OnboardingView   │──── "Start from Scratch" ───▸ Phase 1 (A1) ────▸ HomeView
 │                   │──── "Take Placement Test" ──▸ PlacementTestView
-└───────────────────┘                               (18 diagnostic Qs; no mid-test RAG sheets)
+└───────────────────┘                               (18 diagnostic Qs; immediate feedback)
                                                          │
                                                          ▼ (Phase K active; 1..K-1 = skippedPassed)
 ┌───────────────────┐                                    │
@@ -75,7 +76,7 @@ App Launch
 - Initial database seeding automatically provisions a default local `User` (`name: "Learner"`, `hasCompletedOnboarding: false`), allowing onboarding without a separate registration screen.
 - `OnboardingView` presents two English choices:
   - **"Start from Scratch"**: Sets Phase 1 (`A1`) `status = "available"`, Phases 2–9 `status = "locked"`, assigns `user.currentPhaseId` to Phase 1, sets `user.placementPhaseCode = nil`, and marks `user.hasCompletedOnboarding = true`.
-  - **"Take Placement Test"**: Launches `PlacementTestView` with **18 diagnostic questions** (`attemptType: "placementTest"`, `skillId: nil`, `totalQuestions: 18` — 2 `isPlacementEligible` questions per phase from `A1` to `B2_ADV`, run without mid-test RAG sheets). Target Phase $K$ is the first phase scoring below `2.0 / 2.0` points sequentially from `A1` (or Phase 9 `B2_ADV` if all 9 phases score `2.0`).
+  - **"Take Placement Test"**: Launches `PlacementTestView` with **18 diagnostic questions** (`attemptType: "placementTest"`, `skillId: nil`, `totalQuestions: 18` — 2 `isPlacementEligible` questions per phase from `A1` to `B2_ADV`). A zero-point answer immediately shows deterministic feedback and requires `"Continue"`; it may teach the learner before later questions. Target Phase $K$ is the first phase scoring below `2.0 / 2.0` points sequentially from `A1` (or Phase 9 `B2_ADV` if all 9 phases score `2.0`).
 - On Placement Test completion at Phase $K$:
   - Phases $1 \dots K-1$ are set to `status = "skippedPassed"` (`SKIPPED_PASSED` — unlocked for optional practice).
   - Phase $K$ is set to `status = "available"`, `user.currentPhaseId` is set to Phase $K$'s `id`, and `user.placementPhaseCode` records Phase $K$'s `level`.
@@ -112,7 +113,7 @@ App Launch
 enum AppState {
     case gatingModel       // Verifying/provisioning local LLM weights in ModelGateView
     case onboarding        // OnboardingView ("Start from Scratch" vs "Take Placement Test")
-    case placementTest     // PlacementTestView (18 diagnostic questions, no mid-test RAG)
+    case placementTest     // PlacementTestView (18 diagnostic questions, immediate feedback)
     case home              // HomeView (9-phase dashboard with ✅ / ⏭️ / 🔵 / 🔒)
     case skillDetail       // SkillDetailView (skill progress and assessment entry)
     case testInProgress    // TestView (15-question skill assessment + error sheet)

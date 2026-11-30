@@ -18,10 +18,10 @@
 
 ### 🎨 Milestone 2 — Main UI (without RAG)
 - [x] `ModelGateView` (placeholder without real download)
-- [x] `OnboardingView` (`"Start from Scratch"` vs `"Take Placement Test"`) & `PlacementTestView` (18 diagnostic questions without mid-test RAG sheets, marking `1...K-1` as `skippedPassed`)
+- [x] `OnboardingView` (`"Start from Scratch"` vs `"Take Placement Test"`) & `PlacementTestView` (18 diagnostic questions, marking `1...K-1` as `skippedPassed`; immediate deterministic feedback was added in Milestone 4)
 - [x] `HomeView` with 9-phase skills list supporting all 4 states (`passed` `✅`, `skippedPassed` `⏭️`, `available` `🔵`, `locked` `🔒`)
 - [x] `SkillDetailView` with 5-attempt history
-- [x] `TestView` with 15-question shuffled flow and immediate wrong-answer sheet (`"Continue"` button) rendering the deterministic 3-heading Spanish fallback card (`### 💡 ¿Por qué no es correcta?`, `### 📘 Regla clave`, `### 🔍 Ejemplos prácticos`)
+- [x] `TestView` with 15-question shuffled flow and immediate wrong-answer sheet (`"Continue"` button) rendering the deterministic 3-heading Spanish fallback card (`### 💡 ¿Qué ocurrió?`, `### 📘 Regla clave`, `### 🔍 Ejemplos prácticos`)
 - [x] `FeedbackView` with official score summary, expandable 3-heading Spanish fallback cards, and `MistakeDrillView` (`"Practice Missed Questions"` isolated loop)
 
 #### Standard app physical-device verification
@@ -118,9 +118,11 @@ isolated preposition alone does not establish that the full translation is equiv
 alternatives remain outside the reviewed answer set and must not be presented as proven
 linguistic errors. Existing attempts, scores, and progress must not be recalculated.
 
-The first Milestone 4 increment adds curated alternatives to two preposition translations and
-question-specific offline rules for all 16 questions in `A2_ADV-01`. These explanations do not
-diagnose every possible response, and the remaining curriculum still needs review. Neither
+Milestone 4 increments add curated alternatives to preposition and other translations and
+question-specific offline rules for all 16 questions in `A2_ADV-01`, all 16 in `A1-01`, and
+the 18 placement questions (49 distinct questions). Placement now gives immediate feedback, which can influence
+subsequent answers. These explanations do not diagnose every possible response, and the
+remaining curriculum still needs review. Neither
 retrieval nor local LLM inference is connected to the assessment by this increment.
 
 The implementation must retain a usable offline experience when a model is unavailable or
@@ -144,7 +146,7 @@ its remaining verification requirements are documented in `03-rag-architecture.m
 > **P1:** Milestones 3-4 (RAG + on-device LLM)
 > **P2:** Milestone 5 (polish and launch)
 
-Curriculum version 5 adds reviewed alternatives for two preposition questions. Existing installations reconcile bundled
+Curriculum version 6 adds reviewed alternatives for selected translations. Existing installations reconcile bundled
 content transactionally on launch; attempts and their original scores remain unchanged.
 Historical answers reference question IDs rather than question-text snapshots, so later
 content edits can change the wording displayed with an older attempt.

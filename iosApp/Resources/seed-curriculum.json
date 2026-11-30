@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "phases": [
     {
       "id": "5ff25c1c-8f32-5405-bbe4-9bc1ade7dfa5",
@@ -391,7 +391,9 @@
       "prompt": "Translate into English: \"Ellos están en casa.\"",
       "correctAnswer": "They are at home",
       "acceptedSynonyms": [
-        "They're at home"
+        "They're at home",
+        "They are home",
+        "They're home"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -1332,7 +1334,9 @@
       "prompt": "Translate into English: \"Él limpió su habitación.\"",
       "correctAnswer": "He cleaned his room",
       "acceptedSynonyms": [
-        "He cleaned his bedroom"
+        "He cleaned his bedroom",
+        "He cleaned up his room",
+        "He cleaned up his bedroom"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -1449,7 +1453,9 @@
       "skillId": "bdd8a1e2-70a0-59c5-bba3-2db65e71a465",
       "prompt": "Translate into English: \"Él tuvo un buen día.\"",
       "correctAnswer": "He had a good day",
-      "acceptedSynonyms": [],
+      "acceptedSynonyms": [
+        "He had a nice day"
+      ],
       "distractors": [],
       "questionType": "translation",
       "isPlacementEligible": false
@@ -1517,7 +1523,10 @@
       "skillId": "bdd8a1e2-70a0-59c5-bba3-2db65e71a465",
       "prompt": "Translate into English: \"Ellos vinieron en tren.\"",
       "correctAnswer": "They came by train",
-      "acceptedSynonyms": [],
+      "acceptedSynonyms": [
+        "They came on the train",
+        "They came by rail"
+      ],
       "distractors": [],
       "questionType": "translation",
       "isPlacementEligible": false
@@ -2292,7 +2301,8 @@
       "prompt": "Translate into English: \"Este ejercicio es más difícil.\"",
       "correctAnswer": "This exercise is more difficult",
       "acceptedSynonyms": [
-        "This exercise is harder"
+        "This exercise is harder",
+        "This exercise is more challenging"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -2607,7 +2617,8 @@
       "correctAnswer": "I don't have much time",
       "acceptedSynonyms": [
         "I haven't got much time",
-        "I do not have much time"
+        "I do not have much time",
+        "I have not got much time"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -2805,7 +2816,8 @@
       "prompt": "Translate into English: \"Tenemos que levantarnos temprano.\"",
       "correctAnswer": "We have to get up early",
       "acceptedSynonyms": [
-        "We must get up early"
+        "We must get up early",
+        "We need to get up early"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -3382,7 +3394,9 @@
       "skillId": "398497d2-5a03-566f-aa97-be09e6b5aa5a",
       "prompt": "Translate into English: \"Estábamos viendo las noticias cuando llegaste.\"",
       "correctAnswer": "We were watching the news when you arrived",
-      "acceptedSynonyms": [],
+      "acceptedSynonyms": [
+        "We were watching the news when you got here"
+      ],
       "distractors": [],
       "questionType": "translation",
       "isPlacementEligible": false
@@ -4614,7 +4628,9 @@
       "prompt": "Translate into English: \"Nos llevamos muy bien.\"",
       "correctAnswer": "We get on very well",
       "acceptedSynonyms": [
-        "We get along very well"
+        "We get along very well",
+        "We get on really well",
+        "We get along really well"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -5588,7 +5604,8 @@
       "prompt": "Translate into English: \"Él hizo todo lo posible para ayudar.\"",
       "correctAnswer": "He did his best to help",
       "acceptedSynonyms": [
-        "He tried his best to help"
+        "He tried his best to help",
+        "He did everything he could to help"
       ],
       "distractors": [],
       "questionType": "translation",

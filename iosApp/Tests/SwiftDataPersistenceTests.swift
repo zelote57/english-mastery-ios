@@ -153,7 +153,7 @@ final class SwiftDataPersistenceTests: XCTestCase {
             return QuestionSubmission(
                 question: question,
                 userAnswer: isInFirstThreePhases ? question.correctAnswer : "incorrect",
-                ragFeedback: "Ignored during placement"
+                ragFeedback: "Placement feedback"
             )
         }
         let placementOutcome = try PlacementEvaluationUseCase.evaluatePlacement(
@@ -343,6 +343,24 @@ final class SwiftDataPersistenceTests: XCTestCase {
         let oldAttempt = try XCTUnwrap(readContext.fetch(FetchDescriptor<AttemptModel>()).first?.toDomain())
         XCTAssertEqual(oldAttempt.answers.first?.pointsEarned, 0)
         XCTAssertEqual(oldAttempt.score, 0)
+    }
+
+    func testReviewedTranslationAlternativesRetainMeaningAndStrictSpelling() throws {
+        let container = try makeInMemoryContainer()
+        try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
+        let questions = try container.mainContext.fetch(FetchDescriptor<QuestionModel>()).compactMap { $0.toDomain() }
+        let cases = [
+            ("They are at home", "They're home", "They're not home"),
+            ("He cleaned his room", "He cleaned up his bedroom", "He clean up his bedroom"),
+            ("They came by train", "They came on the train", "They came on the bus"),
+            ("We have to get up early", "We need to get up early", "We need to get up late"),
+            ("He did his best to help", "He did everything he could to help", "He did nothing to help")
+        ]
+        for (correct, accepted, rejected) in cases {
+            let question = try XCTUnwrap(questions.first { $0.correctAnswer == correct })
+            XCTAssertEqual(ScoringEngine.grade(answer: accepted, for: question).pointsEarned, 1)
+            XCTAssertEqual(ScoringEngine.grade(answer: rejected, for: question).pointsEarned, 0)
+        }
     }
 
     func testCorruptQuestionDataStopsSnapshotLoading() throws {

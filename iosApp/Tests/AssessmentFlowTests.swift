@@ -38,6 +38,49 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<AttemptModel>()), 1)
     }
 
+    func testPlacementExplainsMistakesAndPersistsFeedback() throws {
+        let container = try DataLayer.makeModelContainer(inMemory: true)
+        try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
+        let coordinator = AppCoordinator(modelContext: container.mainContext)
+        coordinator.loadInitialState()
+        coordinator.beginPlacementTest()
+        XCTAssertTrue(coordinator.placementQuestions.allSatisfy { QuestionFeedback.rule(for: $0.id) != nil })
+        let viewModel = PlacementTestViewModel(
+            questions: coordinator.placementQuestions, skills: coordinator.skills, shuffleOptions: false
+        )
+        let first = try XCTUnwrap(viewModel.currentQuestion)
+        viewModel.inputController.selectedChoice = try XCTUnwrap(first.distractors.first)
+        viewModel.submitCurrentAnswer { try coordinator.completePlacementTest(submissions: $0) }
+        XCTAssertTrue(viewModel.showingFeedback)
+        XCTAssertEqual(viewModel.currentIndex, 0)
+        let explanation = viewModel.feedback
+        XCTAssertTrue(explanation.contains(try XCTUnwrap(QuestionFeedback.rule(for: first.id))))
+        viewModel.submitCurrentAnswer { try coordinator.completePlacementTest(submissions: $0) }
+        XCTAssertEqual(viewModel.submissions.count, 1)
+        viewModel.advance { try coordinator.completePlacementTest(submissions: $0) }
+        for index in 1..<18 {
+            let question = try XCTUnwrap(viewModel.currentQuestion)
+            if question.questionType == .multipleChoice {
+                viewModel.inputController.selectedChoice = question.correctAnswer
+            } else {
+                viewModel.inputController.textAnswer = question.correctAnswer
+            }
+            if index == 17 {
+                viewModel.submitCurrentAnswer { _ in throw AppCoordinator.AssessmentError.missingProgress }
+                XCTAssertNotNil(viewModel.submissionError)
+                XCTAssertEqual(viewModel.submissions.count, 18)
+            }
+            viewModel.submitCurrentAnswer { try coordinator.completePlacementTest(submissions: $0) }
+        }
+        let outcome = try XCTUnwrap(viewModel.completionOutcome)
+        XCTAssertEqual(outcome.targetPhase.level, .a1)
+        XCTAssertEqual(outcome.attempt?.answers.first?.ragFeedback, explanation)
+        let saved = try XCTUnwrap(ModelContext(container).fetch(FetchDescriptor<AttemptModel>()).first?.toDomain())
+        let savedAnswer = try XCTUnwrap(saved.answers.first { $0.questionId == first.id })
+        XCTAssertEqual(savedAnswer.ragFeedback, explanation)
+        XCTAssertEqual(savedAnswer.pointsEarned, 0)
+    }
+
     func testAssessmentPersistsFeedbackAndDrillDoesNotChangeProgress() throws {
         let container = try DataLayer.makeModelContainer(inMemory: true)
         try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
@@ -133,7 +176,7 @@ final class AssessmentFlowTests: XCTestCase {
         let skill = try XCTUnwrap(coordinator.skills.first { $0.skillCode == "A2_ADV-01" })
         let bank = coordinator.questions.filter { $0.skillId == skill.id }
         XCTAssertEqual(bank.count, 16)
-        XCTAssertTrue(bank.allSatisfy { PrepositionFeedback.rule(for: $0.id) != nil })
+        XCTAssertTrue(bank.allSatisfy { QuestionFeedback.rule(for: $0.id) != nil })
         let question = try XCTUnwrap(bank.first { $0.correctAnswer == "The picture is on the wall" })
         let viewModel = TestViewModel(skill: skill, questions: Array(repeating: question, count: 15), attempts: [])
         viewModel.inputController.textAnswer = "The picture is in the wall"
@@ -143,6 +186,20 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertTrue(viewModel.feedback.contains("puede ser válida"))
         XCTAssertTrue(viewModel.feedback.contains("The picture is on the wall"))
         XCTAssertEqual(viewModel.submissions.first?.ragFeedback, viewModel.feedback)
+    }
+
+    func testPronounQuestionsHaveSpecificFeedback() throws {
+        let container = try DataLayer.makeModelContainer(inMemory: true)
+        try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
+        let coordinator = AppCoordinator(modelContext: container.mainContext)
+        coordinator.loadInitialState()
+        let skill = try XCTUnwrap(coordinator.skills.first { $0.skillCode == "A1-01" })
+        let bank = coordinator.questions.filter { $0.skillId == skill.id }
+        XCTAssertEqual(bank.count, 16)
+        XCTAssertTrue(bank.allSatisfy { QuestionFeedback.rule(for: $0.id) != nil })
+        let dog = try XCTUnwrap(bank.first { $0.correctAnswer == "It" })
+        XCTAssertEqual(ScoringEngine.grade(answer: "She", for: dog).pointsEarned, 1)
+        XCTAssertTrue(try XCTUnwrap(QuestionFeedback.rule(for: dog.id)).contains("También se aceptan"))
     }
 
     func testPreviouslyMissedAndUnseenQuestionsArePrioritized() {

@@ -13,7 +13,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   a limited substring-based sample, not proof of semantic relevance for all responses.
 - Retrieval is not yet connected to the assessment UI. Wrong answers currently use a
   deterministic Spanish fallback with question-specific rules for the 16 preposition
-  questions and skill-level rules elsewhere; model download, LLM inference and dynamic
+  questions, the 16 pronoun questions, and all 18 placement questions, and skill-level rules elsewhere. Both placement
+  and skill assessments show immediate feedback; model download, LLM inference and dynamic
   RAG-generated feedback are Milestone 4 work.
 - Milestone 4 also targets reviewed equivalent answers and question-specific pedagogical fallback
   explanations. New scores remain binary and deterministic; a local LLM supplies explanations,

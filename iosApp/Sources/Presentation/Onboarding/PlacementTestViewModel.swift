@@ -1,21 +1,24 @@
 import Foundation
 import Observation
 
-/// Coordinates the 18-question diagnostic placement flow without mid-test RAG sheets.
 @Observable
 @MainActor
 final class PlacementTestViewModel {
     let questions: [Question]
+    let skills: [Skill]
     let shuffleOptions: Bool
     let inputController = QuestionInputController()
 
     private(set) var currentIndex: Int = 0
     private(set) var submissions: [QuestionSubmission] = []
     private(set) var completionOutcome: PlacementOutcome?
+    private(set) var feedback = ""
+    var showingFeedback = false
     var submissionError: String?
 
-    init(questions: [Question], shuffleOptions: Bool = true) {
+    init(questions: [Question], skills: [Skill], shuffleOptions: Bool = true) {
         self.questions = questions
+        self.skills = skills
         self.shuffleOptions = shuffleOptions
         if let first = questions.first {
             inputController.load(question: first, shuffleOptions: shuffleOptions)
@@ -39,23 +42,34 @@ final class PlacementTestViewModel {
     func submitCurrentAnswer(
         onComplete: ([QuestionSubmission]) throws -> PlacementOutcome
     ) {
-        guard completionOutcome == nil,
+        guard completionOutcome == nil, !showingFeedback,
               let question = currentQuestion,
               inputController.canSubmit else {
             return
         }
-
-        let submission = QuestionSubmission(
-            question: question,
-            userAnswer: inputController.currentAnswerString,
-            ragFeedback: nil
-        )
         if submissions.count == currentIndex {
-            submissions.append(submission)
-        } else {
-            submissions[currentIndex] = submission
+            guard let skill = skills.first(where: { $0.id == question.skillId }) else {
+                submissionError = "This placement question has no matching skill."
+                return
+            }
+            let answer = inputController.currentAnswerString
+            let grade = ScoringEngine.grade(answer: answer, for: question)
+            let explanation = grade.isCorrect ? nil : AssessmentFeedback.make(
+                skill: skill, question: question, answer: answer
+            )
+            submissions.append(QuestionSubmission(question: question, userAnswer: answer, ragFeedback: explanation))
+            if let explanation {
+                feedback = explanation
+                showingFeedback = true
+                return
+            }
         }
+        advance(onComplete: onComplete)
+    }
 
+    func advance(onComplete: ([QuestionSubmission]) throws -> PlacementOutcome) {
+        guard submissions.count == currentIndex + 1 else { return }
+        showingFeedback = false
         if currentIndex + 1 < questions.count {
             currentIndex += 1
             inputController.load(question: questions[currentIndex], shuffleOptions: shuffleOptions)

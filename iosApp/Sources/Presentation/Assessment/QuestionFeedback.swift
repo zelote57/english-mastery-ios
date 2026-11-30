@@ -1,0 +1,58 @@
+import Foundation
+
+enum QuestionFeedback {
+    static func rule(for questionID: UUID) -> String? {
+        let rules: [String: String] = [
+            "8528b4b6-c30c-56d0-8414-24304e207431": "El sujeto **I** significa «yo» y se combina con **am**: *I am a student*. *Me* es pronombre de objeto; *my* expresa posesión.",
+            "7cf8657f-e79c-521d-bae3-89cdf82c86d3": "**She** sustituye a Maria como sujeto: *She works in a hospital*. Después de *she*, el presente simple lleva *works*.",
+            "9a9ede30-a769-513b-a2fe-ce9c339184a5": "**We** incluye al hablante y a Carlos: *We can start now*. *Us* se usa como objeto, por ejemplo, *help us*.",
+            "73cd2535-87d6-5c0b-8035-964c513aea02": "**It** puede referirse a un animal: *It is very friendly*. También se aceptan **he** y **she** para un animal cuyo sexo se conoce.",
+            "95a7dc61-2299-5699-92a6-b21ba4b28e10": "**They** sustituye a Tom y Anna como sujeto plural: *They speak English*. *Them* es pronombre de objeto.",
+            "4f782b10-6489-54b4-8c7b-4231593acedf": "**He** significa «él» y **my** expresa «mi»: *He is my friend*. También se puede contraer *he is* como *he's*.",
+            "6435a652-cf2e-5808-8137-ffbcccfe8772": "Después del verbo *help* se usa el pronombre de objeto **me**: *Can you help me?* Como sujeto se usaría *I*.",
+            "c084174b-4e6d-5612-b013-153a79e27ad5": "Para hablar del tiempo atmosférico, el inglés usa el sujeto **it**: *It is raining outside*. No se omite el sujeto como en español.",
+            "28d346a8-24e5-5ed8-845c-2c3622ec73e0": "El sujeto plural **we** va antes de **are**: *We are good friends*. El adjetivo *good* precede a *friends*.",
+            "8e1f3b81-0a85-5ea7-a6c9-ed29ad6e88a5": "**Her** sustituye a Ana como objeto después de *see*: *I see her*. Como sujeto se usaría *she*: *She sees me*.",
+            "7ab03ab3-d487-52d2-bef4-42d7f1d4ccb5": "Después de la preposición *to* se usa el pronombre de objeto **him**: *Give the book to him*. *He* es sujeto y *his* indica posesión.",
+            "48906ade-9f7e-5c23-98a9-566091932abd": "**They** sustituye a «ellos» y se combina con **are**: *They are at home*. También se puede decir *They're home*.",
+            "8d949a43-f7c3-5b84-a159-39c112d49b71": "**They** sustituye a *my parents* como sujeto plural: *They listen to the radio*. No se añade *-s* a *listen* con *they*.",
+            "0f3b58b4-dd2a-5917-a594-ccb4953ee696": "Después de *inviting* se usa el pronombre de objeto **us**: *Thank you for inviting us*. *We* se usa como sujeto.",
+            "b5d4662f-30ac-5899-9e8c-7fe40bc7e492": "El orden es sujeto + verbo + complemento: **You are my teacher**. Con *you* se usa *are*.",
+            "90086745-afd3-5027-9115-23801dafdb3c": "**He** sustituye a *my brother* como sujeto: *He plays basketball*. Con *he*, el presente simple lleva *plays*.",
+            "d73f7ea5-74cb-57c2-a5df-bd71fbb08fe0": "Para expresar la edad se usa **to be**, no *have*: con **I** corresponde **am**: *I am twenty years old*.",
+            "5bae8fc3-e37f-559e-9afc-25d553e38692": "En presente simple, con **she** el verbo *go* cambia a **goes**: *She goes to work every day*. La forma *go* corresponde, por ejemplo, a *I* o *they*.",
+            "ce2f9a24-6d61-57d0-8315-f42e336ae3d9": "Para una situación terminada en el pasado, el pasado regular de *live* es **lived**: *We lived in Seville for three years*.",
+            "19941540-3161-5e03-a4e4-c736517a13e7": "El pasado simple de *go* es irregular: **went**, no *goed*. *Gone* es un participio que necesita un auxiliar, como en *have gone*.",
+            "a7aa537c-036e-54d6-954c-790f7510d479": "Para una predicción basada en la evidencia presente usa **is going to** con *it*: *It is going to rain*. Falta *is* en *It going to rain*.",
+            "c4ae8e35-8cf1-5cba-a059-613879a07306": "Para comparar dos cosas, *fast* forma el comparativo **faster**: *A train is faster than a bicycle*. *Fastest* es superlativo.",
+            "4ab4afe0-a0cb-5b69-adc6-d785c02fd5c2": "**Sugar** es incontable aquí, por eso preguntamos **how much sugar**. Usamos *how many* con sustantivos contables en plural, como *how many apples*.",
+            "946a7000-d93e-598b-930c-679315e5612e": "**Ever** pregunta si has tenido una experiencia alguna vez: *Have you ever visited Edinburgh?* No se usa *ago* en esa estructura.",
+            "2e01ee77-e9b5-5273-bf34-98f6a16f23d8": "**Since** introduce el inicio de una situación que continúa: *since 2019*. **For** introduce una duración, como *for five years*.",
+            "d011ed20-ee7e-5b09-83c1-e96576367973": "En el primer condicional usamos presente después de *if* y **will** para el resultado: *If it rains, we will stay indoors*.",
+            "2c42cd0c-dc31-5f77-a8a1-3629f588e5ee": "La pasiva en pasado combina **was** o *were* con el participio. Como *this novel* es singular, corresponde **was written**.",
+            "5790b56d-4019-51f4-8c29-a1136b2d0ddb": "Al contar en pasado lo que dijo ella, *I am tired* pasa a *she said she **was** tired*: cambia el pronombre y se usa *was* con *she*.",
+            "d04c9cab-5261-5610-8624-212b3010a4d2": "En esta oración, **nobody can be home** expresa que no parece posible que haya alguien en casa. *Nobody must be home* no expresa esa deducción.",
+            "16bda85a-06e8-564d-a9cc-605abd57a8b5": "El tercer condicional usa *if + had + participio* y **wouldn't have + participio**: *If you had reminded me, I wouldn't have forgotten*.",
+            "e3da1c02-dfad-5c50-aa8d-95e9ee6b45c0": "**Whose** indica posesión: *the neighbour whose car was towed* es el vecino cuyo coche fue remolcado. *Who's* significa *who is* o *who has*.",
+            "7fdba315-0a9c-5c1c-b030-f24f9653efbe": "Usa **such + a + adjetivo + sustantivo**: *such a boring film*. El sustantivo debe permanecer después del adjetivo.",
+            "2bcd2270-53dd-544f-ac79-1198b03949e6": "La combinación habitual es **make a decision**: *We need to make a final decision*. No se dice *do a decision*.",
+            "20ecee91-86af-578d-a50a-24cdb4b6e926": "Usa **at** para una hora concreta: *at 9:30 a.m.* No se usa **in** ni **on** para indicar esa hora.",
+            "44632f39-c431-58cc-a8b4-5db0a5639785": "Usa **in** con los meses: *in July*. Para un día concreto se usa **on** y para una hora, **at**.",
+            "cac326de-fd06-544b-aebf-177e3cf06f8a": "Usa **in** para expresar que algo está dentro de un espacio: *in the envelope*. **On** indicaría una superficie.",
+            "4451de3f-3d91-5cb7-b99d-e509abe15cb7": "Usa **on** para un día concreto, incluso con una parte del día: *on Monday morning*. En cambio, decimos *in the morning* sin mencionar el día.",
+            "1e9e7ddc-8d3d-5b3e-9ba7-fbad94770ebe": "Usa **at** para señalar un punto donde alguien espera: *at the bus stop*.",
+            "2b0fed7a-4536-5511-82e7-e7c2de02539b": "Usa **on** cuando un cuadro está colocado sobre una superficie: *on the wall*. **Picture** y **painting** pueden referirse a un cuadro en este contexto.",
+            "fbd240ff-6667-55e2-b114-c848f1899feb": "Usa **on** con un día señalado: *on Christmas Day*. Para un período más amplio se puede usar **at Christmas**.",
+            "1dd8d7d3-1861-5985-9495-658721d018da": "Usa **on** para indicar la superficie sobre la que alguien se sienta: *sit on a chair*.",
+            "deb419f4-a641-57ec-92a2-72a678756d98": "La expresión fija para esa hora es **at midnight**. El sujeto precede al verbo: *The train arrives at midnight*.",
+            "a3720c09-8c28-5338-8ab3-0b488f58b7e6": "Usa **in** para situar una experiencia dentro de una localidad: *in a small village*.",
+            "8c0ce58b-9e9a-54fe-a6a4-3bd15cb51fc2": "Usa **on** para indicar contacto con una superficie, incluso el techo: *on the ceiling*.",
+            "664840dc-8473-5536-8412-7d597a0813d0": "Usa **at** para una hora concreta: *at five* o *at five o'clock*. En este contexto, *See you* expresa «nos vemos».",
+            "628dd741-e0f5-5fdf-9b0c-21b5bf535944": "Usa **in** con una estación del año: *in spring*. Para un día concreto se usa **on**.",
+            "aa0c379d-2261-5225-bf3a-cfdc6669631c": "Usa **at** para señalar un punto de encuentro: *at the entrance*. **In** enfatizaría estar dentro de un espacio.",
+            "7e92ed47-23e8-50bb-b726-f3722a28e686": "Para un piso de un edificio usa **on**: *on the third floor*. Coloca el sujeto y el verbo antes de la expresión de lugar.",
+            "8a1128fb-27e1-57cb-8a5a-cb7e3125b605": "**On time** significa puntual, a la hora prevista. No lo confundas con **in time**, que significa con tiempo suficiente."
+        ]
+        return rules[questionID.uuidString.lowercased()]
+    }
+}

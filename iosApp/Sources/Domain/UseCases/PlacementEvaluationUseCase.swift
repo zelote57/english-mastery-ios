@@ -71,12 +71,8 @@ enum PlacementEvaluationUseCase: Sendable {
         }
         guard ordered.allSatisfy({ counts[$0.id] == 2 }) else { throw PlacementError.invalidQuestions }
 
-        // Placement test suppresses mid-test RAG sheets, so drop any diagnostic feedback.
-        let sanitizedSubmissions = submissions.map {
-            QuestionSubmission(question: $0.question, userAnswer: $0.userAnswer, ragFeedback: nil)
-        }
         let attempt = ScoringEngine.buildAttempt(
-            from: sanitizedSubmissions,
+            from: submissions,
             userId: user.id,
             skillId: nil,
             attemptType: .placementTest,
@@ -85,7 +81,7 @@ enum PlacementEvaluationUseCase: Sendable {
         )
 
         var pointsByPhaseId: [UUID: Double] = [:]
-        for (submission, record) in zip(sanitizedSubmissions, attempt.answers) {
+        for (submission, record) in zip(submissions, attempt.answers) {
             if let phaseId = phaseBySkillId[submission.question.skillId] {
                 pointsByPhaseId[phaseId, default: 0.0] += record.pointsEarned
             }

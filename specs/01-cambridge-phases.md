@@ -32,6 +32,9 @@ On first launch, local seeding automatically creates the default local `User` pr
 After `ModelGateView` loads the local curriculum (currently a placeholder for future model provisioning), new users choose between:
 1. **Start from Scratch:** Sets `user.currentPhaseId` to Phase 1 (`A1`) with status `available`; Phases 2–9 start `locked`.
 2. **Take Placement Test:** Runs the 18-question diagnostic test (2 questions per phase, ordered/evaluated sequentially across `A1`…`B2_ADV`).
+   - On an unrecognized answer, show the Spanish feedback immediately and require the learner
+     to continue before the next question. The answer remains recorded as submitted; feedback
+     may teach information useful to later questions and can affect diagnostic interpretation.
    - **Placement Rule (Sequential Block Threshold):** Evaluate each phase block $1 \dots 9$ in ascending order. A phase is cleared during placement only when both diagnostic questions are correct (`2.0 / 2.0`).
    - **Target Phase $K$:** $K$ is the **first** phase where the user scores less than `2.0` points (stopping at the first failed tier so later guesses do not skip foundational gaps). If the user clears all 9 phases (`1...9`), place them at $K = 9$ (`B2_ADV`) as `available` so exam-ready mastery can be completed.
    - **Routing Outcome at Phase $K$:**

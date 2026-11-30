@@ -1,0 +1,115 @@
+#if RAG_DIAGNOSTICS
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct TutorDiagnosticView: View {
+    @State private var model = TutorDiagnosticViewModel()
+    @State private var document: TutorDiagnosticDocument?
+    @State private var showingExporter = false
+    @State private var showingImporter = false
+    @State private var confirmRestart = false
+    @State private var filename = "tutor-diagnostic"
+
+    var body: some View {
+        Form {
+            TutorDiagnosticModelSection(manager: model.manager)
+            Section("Prueba sin conexión") {
+                Text("Después de descargar el modelo, desactiva internet. Mantén la app abierta: iOS puede suspender la prueba en segundo plano.")
+                Toggle("Confirmo que el dispositivo está sin conexión", isOn: $model.offlineConfirmed)
+                    .disabled(model.isRunning)
+                Text("La prueba procesa las preguntas en lotes, guarda cada resultado y continúa hasta terminar o pausar. Los escenarios automáticos requieren revisión pedagógica.")
+                if model.isRunning {
+                    ProgressView(model.stage.isEmpty ? "Preparando..." : model.stage)
+                    Button("Pausar") { model.pause() }
+                } else {
+                    Button(model.report == nil ? "Iniciar prueba" : "Continuar prueba") { model.run(new: false) }
+                        .disabled(!model.offlineConfirmed || model.manager.status != .ready || model.suite == nil ||
+                                  (model.report.map { $0.results.count == $0.suite.cases.count } ?? false))
+                    if model.report != nil {
+                        Button("Iniciar informe nuevo", role: .destructive) { confirmRestart = true }
+                            .disabled(!model.offlineConfirmed || model.manager.status != .ready || model.suite == nil)
+                    }
+                }
+            }
+            if let report = model.report {
+                Section("Informe") {
+                    LabeledContent("Completadas", value: "\(report.results.count) / \(report.suite.cases.count)")
+                    LabeledContent("Formato aceptado", value: "\(report.results.filter { $0.structuralValidation == "aceptado" }.count)")
+                    LabeledContent("Errores o formato rechazado", value: "\(report.results.filter { $0.error != nil }.count)")
+                    Text("Un formato aceptado no demuestra que la explicación sea correcta.")
+                    Button("Exportar informe JSON") { export(model.exportReport(), name: "tutor-diagnostic-report") }
+                }
+            }
+            Section("Escenarios") {
+                Button("Importar escenarios JSON") { showingImporter = true }.disabled(model.isRunning)
+                Button("Exportar escenarios JSON") { export(model.exportSuite(), name: "tutor-diagnostic-scenarios") }
+                    .disabled(model.suite == nil)
+                Text("La importación prepara el próximo informe; no modifica el informe guardado. Usa únicamente datos sintéticos, no respuestas reales de estudiantes.")
+            }
+            if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
+        }
+        .navigationTitle("Diagnóstico del tutor")
+        .task { await model.prepare() }
+        .confirmationDialog("Se reemplazará el informe guardado. Expórtalo primero si deseas conservarlo.", isPresented: $confirmRestart) {
+            Button("Reemplazar informe", role: .destructive) { model.run(new: true) }
+        }
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url): Task { await model.importSuite(url) }
+            case .failure(let error): model.errorMessage = error.localizedDescription
+            }
+        }
+        .fileExporter(isPresented: $showingExporter, document: document, contentType: .json, defaultFilename: filename) {
+            if case .failure(let error) = $0 { model.errorMessage = error.localizedDescription }
+        }
+    }
+
+    private func export(_ data: Data?, name: String) {
+        guard let data else { return }
+        filename = name
+        document = TutorDiagnosticDocument(data: data)
+        showingExporter = true
+    }
+}
+
+private struct TutorDiagnosticModelSection: View {
+    let manager: TutorModelManager
+
+    var body: some View {
+        Section("Modelo local") {
+            Text("Esta app tiene almacenamiento independiente. Descarga el tutor de aproximadamente 0,9 GB aunque ya esté instalado en la app principal.")
+            switch manager.status {
+            case .checking:
+                ProgressView("Comprobando el modelo...")
+            case .notInstalled:
+                Button("Descargar tutor de IA") { manager.startDownload() }
+            case .downloading(let progress):
+                ProgressView("Descargando: \(Int(progress * 100)) %", value: progress)
+                Text("Mantén la app abierta; la descarga no se reanuda si se interrumpe.")
+                Button("Cancelar descarga") { manager.cancelDownload() }
+            case .verifying:
+                ProgressView("Verificando archivos...")
+                Button("Cancelar descarga") { manager.cancelDownload() }
+            case .ready:
+                Label("Tutor instalado", systemImage: "checkmark.circle")
+            case .failed(let message):
+                Text(message).foregroundStyle(.red)
+                Button("Reintentar descarga") { manager.startDownload() }
+            }
+        }
+    }
+}
+
+private struct TutorDiagnosticDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        self.data = data
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+#endif

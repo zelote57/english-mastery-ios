@@ -7,6 +7,8 @@ without AI. The same setup can be opened from Home. Skill and placement assessme
 deterministic feedback immediately and attempt an asynchronous local explanation when the model
 is installed; the learner can continue without waiting. A separate diagnostic-only build presents the device benchmark
 screen described in `06-roadmap-milestones.md`, without changing learner progress.
+The diagnostic screen also offers model download and resumable foreground batches for synthetic
+tutor cases; it has separate storage and does not access the learner's SwiftData container.
 Milestone 4 also targets question-specific educational fallback explanations and reviewed
 equivalent answers. An answer not in the accepted set must not be labelled linguistically
 wrong without evidence.

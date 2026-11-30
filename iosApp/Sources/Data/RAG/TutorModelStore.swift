@@ -9,7 +9,7 @@ actor TutorModelStore {
         let isWeight: Bool
     }
 
-    private static let revision = "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+    static let revision = "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
     private static let files: [ModelFile] = [
         .init(name: "config.json", size: 784, digest: "d2741b5d6d48fa6f2ada841a2d6deb8a20137e5f", isWeight: false),
         .init(name: "tokenizer.json", size: 7031673, digest: "d24314ef7f0afd1b678c2e24c767e19f24f86b0e", isWeight: false),

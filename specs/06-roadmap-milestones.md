@@ -30,12 +30,12 @@
   explanation and missed-question drill, then restart the app and confirm the saved score.
 
 Actions publishes the standard IPA separately from the diagnostic IPA, with its commit and
-SHA-256 checksum. The builds use the same bundle identifier, so installation may replace the
-other build or fail depending on signing. Progress is preserved only when the installation is
-accepted as an update with compatible signing; do not uninstall an existing app to resolve a
-signing failure without first considering the loss of its local data. The standard app does not
-export a diagnostic report; the owner reports the observed results manually without sharing
-credentials or learner responses.
+SHA-256 checksum. The diagnostic device build uses `com.englishmastery.diagnostic`, distinct
+from the standard app, and therefore has separate app-private storage. Installation and signing
+must still be checked on the actual device; do not uninstall the existing standard app to
+resolve a signing failure without considering the loss of its local data. Pushes whose commit
+message contains `[diagnostic-only]` skip the standard IPA, while retaining simulator build and
+test checks. The standard app does not export a diagnostic report.
 
 The owner reported that the standard app opened and assessments worked without internet,
 including incorrect answers, and that results were retained in history. The owner also reported
@@ -100,6 +100,7 @@ The commit SHA identifies this build; configure and verify a release version bef
    profiling and release distribution remain Milestone 5 work.
 
 ### 🤖 Milestone 4 — LLM Integration
+- [ ] Validate the new automated tutor diagnostic on a physical device and review its reports
 - [ ] Audit the assessment bank and add reviewed equivalent answers where appropriate, starting
   with prepositions, while retaining binary grading and strict spelling for new attempts
 - [ ] Provide reviewed question-specific Spanish explanations with a rule, contrast, and examples
@@ -135,6 +136,22 @@ overgeneralized "it" versus "its". Prompt and validation changes require a new d
 they do not guarantee factual correctness. Progress updates also require further investigation.
 The A1 pronouns source was updated after the earlier retrieval benchmark; its previous result
 does not validate the updated corpus, which requires re-running the benchmark.
+
+The diagnostic build offers model installation in its separate sandbox before inference; the
+standard app's installation is not shared. It runs synthetic cases in foreground batches of up
+to 10, saving after each completed case and allowing continuation after interruption. It includes
+one zero-point case per curriculum question; existing benchmark cases and distractors are used
+where available, and other cases are automatically generated spelling or word-order variants.
+All generated cases remain provisional and need linguistic review; grading zero does not prove
+an answer is wrong. A version 1 JSON suite may be exported, edited and imported without
+recompiling, but must contain exactly one unique valid zero-point case per question. Imported
+scenarios apply to a new report. Export the old report before replacing it. The report includes
+the actual retrieved chunks, raw generated text or failure, format validation, timing, build,
+device, model revision, and hashes of the curriculum, actual indexed corpus files, and suite.
+The bundled cases are synthetic; imported cases also appear in reports and must not contain
+real learner responses or sensitive data. Reports are never uploaded automatically. Structural acceptance
+does not establish linguistic or pedagogical quality. The foreground download is not resumable,
+and both download progress and the entire new workflow still require physical-device testing.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

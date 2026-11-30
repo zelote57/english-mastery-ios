@@ -10,6 +10,11 @@ struct RAGDiagnosticView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Tutor de IA") {
+                    NavigationLink("Pruebas automáticas del tutor") {
+                        TutorDiagnosticView()
+                    }
+                }
                 Section("Offline test") {
                     Text("Enable airplane mode and turn off Wi-Fi and cellular data before running.")
                     Toggle("I confirmed the device is offline", isOn: $model.offlineConfirmed)

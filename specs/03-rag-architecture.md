@@ -23,6 +23,10 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 - The isolated diagnostic benchmark has been run offline on a physical device, with usable
   timing and sampled memory evidence. No performance threshold has been defined; the procedure,
   results, and limitations are described in `06-roadmap-milestones.md`.
+- A separate diagnostic build additionally runs the real local tutor on provisional synthetic
+  cases for every curriculum question, saving individual results for later review. The suite,
+  corpus identity and raw outputs are exportable; format checks do not prove educational quality.
+  Device validation and linguistic review of the generated cases remain pending.
 
 ## Pipeline Components
 

@@ -1,6 +1,6 @@
 import Foundation
 
-struct KnowledgeChunk: Identifiable, Equatable, Sendable {
+struct KnowledgeChunk: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
     let sourceFile: String
     let content: String

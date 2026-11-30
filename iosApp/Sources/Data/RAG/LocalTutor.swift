@@ -60,6 +60,17 @@ actor LocalTutor: FeedbackTutor {
         question: Question, skill: Skill, level: PhaseLevel, answer: String,
         progress: @Sendable (TutorStage) async -> Void
     ) async throws -> String {
+        try await explain(
+            question: question, skill: skill, level: level, answer: answer,
+            progress: progress, retrieved: { _ in }
+        )
+    }
+
+    func explain(
+        question: Question, skill: Skill, level: PhaseLevel, answer: String,
+        progress: @Sendable (TutorStage) async -> Void,
+        retrieved: @Sendable ([KnowledgeChunk]) async -> Void
+    ) async throws -> String {
         guard !generating else { throw TutorError.busy }
         generating = true
         defer { generating = false }
@@ -78,6 +89,7 @@ actor LocalTutor: FeedbackTutor {
             let query = "Grammar rule for \(skill.topic) and error: \(answer) instead of \(question.correctAnswer)"
             let chunks = try await index.search(query, level: level, topic: skill.topic)
             guard !chunks.isEmpty else { throw TutorError.noContext }
+            await retrieved(chunks)
             if model == nil {
                 stage = .loading
                 await progress(stage)

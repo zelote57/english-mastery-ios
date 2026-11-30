@@ -131,10 +131,12 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
+            PRODUCT_BUNDLE_IDENTIFIER=com.englishmastery.diagnostic \
             SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) RAG_DIAGNOSTICS' \
             2>&1 | tee .ci-logs/text/04-device-build.log
           APP=".derivedData-device/Build/Products/Debug-iphoneos/EnglishMastery.app"
           test -f "$APP/EnglishMastery"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.englishmastery.diagnostic"
           /usr/libexec/PlistBuddy -c "Add :RAGBuildCommit string ${{ github.sha }}" "$APP/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :RAGBuildCommit' "$APP/Info.plist")" = "${{ github.sha }}"
           lipo "$APP/EnglishMastery" -verify_arch arm64
@@ -156,6 +158,7 @@ jobs:
           retention-days: 14
 
       - name: Build unsigned standard IPA
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[diagnostic-only]')
         run: |
           set -o pipefail
           xcodebuild build \
@@ -182,6 +185,7 @@ jobs:
           shasum -a 256 .ci-ipa-standard/EnglishMastery.ipa >> .ci-ipa-standard/build-info.txt
 
       - name: Upload unsigned standard IPA
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[diagnostic-only]')
         uses: actions/upload-artifact@v7
         with:
           name: english-mastery-ipa-${{ github.run_number }}

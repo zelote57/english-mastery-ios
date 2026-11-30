@@ -11,11 +11,12 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 - The simulator benchmark covers 36 seeded zero-point responses across 29 skills using exact
   phase/topic filters and manually selected text evidence: 36/36 top-3 and 33/36 top-1. This is
   a limited substring-based sample, not proof of semantic relevance for all responses.
-- Retrieval is not yet connected to the assessment UI. Wrong answers currently use a
-  deterministic Spanish fallback with question-specific rules for all 464 curriculum
-  questions; skill-level rules remain as a fallback for other questions. Both placement
-  and skill assessments show immediate feedback; model download, LLM inference and dynamic
-  RAG-generated feedback are Milestone 4 work.
+- Placement and skill assessments show an immediate deterministic Spanish explanation with
+  question-specific rules for all 464 curriculum questions. If the optional local model is
+  installed, the app also attempts retrieval and local LLM generation; a failed, invalid or
+  cancelled generation leaves the deterministic explanation available. The explanation shown
+  when the learner continues is saved with the attempt. Device behavior and generated quality
+  still require verification.
 - Milestone 4 also targets reviewed equivalent answers and question-specific pedagogical fallback
   explanations. New scores remain binary and deterministic; a local LLM supplies explanations,
   not official grading. Answers outside the reviewed set are not automatically proven wrong.
@@ -58,7 +59,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   document shares its skill's exact metadata. Selecting appropriate interference context for
   other topics remains to be designed and verified during assessment integration.
 
-### 4. On-Device LLM Generation (planned, Milestone 4)
+### 4. On-Device LLM Generation (Milestone 4, device validation pending)
 - **MLX Swift:** Quantized small models (`Gemma` / `Phi-3-mini`) running locally on Apple Silicon via an `actor`-isolated engine.
 - **MediaPipe LLM Inference:** Cross-platform alternative by Google.
 - For the first experiment, the owner chose the smaller download budget (about 0.9 GB).
@@ -67,19 +68,24 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   [base model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) lists Apache 2.0 and
   Spanish support. The candidate's pedagogical quality, distribution terms, physical-device
   performance, and complete Swift dependency compatibility still require validation.
-  The current [MLX Swift LM main branch](https://github.com/ml-explore/mlx-swift-lm/blob/main/Package.swift)
-  requires Swift 6.2, whereas the existing CI uses Swift 6.1.2; an older compatible release
-  or a deliberate CI upgrade must be verified before integration.
+  The project pins MLX Swift LM 2.29.3. The model revision is pinned and its downloaded files
+  are checked against expected sizes and digests before installation in app-private storage.
+  Download is optional and requires the learner's explicit action; it can also be started
+  later from Home. It is not bundled in the IPA.
 - Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
 - **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
 
-## Planned Query Flow (Immediate Interruption on Wrong Answer)
+## Query Flow (Immediate Interruption on Wrong Answer)
 1. User submits an incorrect (`0.0` pt) answer in `TestView` → test progression pauses immediately.
 2. Query is built: `"Grammar rule for {skill.topic} and error: {userAnswer} instead of {correctAnswer}"`.
 3. **Top-3 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity.
 4. Prompt is assembled with the error template variant, `{level}`, `{user_answer}`, `{correct_answer}`, `{question}`, and `{rag_chunks}`.
-5. On-device LLM generates the **Spanish** explanation (`### 💡 ¿Por qué no es correcta?`, `### 📘 Regla clave`, `### 🔍 Ejemplos prácticos`) — or a deterministic fallback card before LLM integration or if it fails.
-6. Sheet displays the explanation until the user taps **"Continue"**, and saves it in `AnswerRecord.ragFeedback` for review in `FeedbackView`.
+5. On-device LLM attempts a **Spanish** explanation with three headings. Structural validation
+   rejects missing headings or output of 150 words or more; it cannot establish factual or
+   pedagogical correctness. The sheet warns that AI explanations may contain mistakes.
+6. The deterministic card appears immediately; an accepted model result replaces it while the
+   sheet remains open. **"Continue"** cancels pending work, and the explanation shown is saved
+   in `AnswerRecord.ragFeedback`. Late results cannot change a previous answer.
 
 The fallback should explain the question's rule with a relevant contrast and example when
 reviewed material is available. If an answer is not in the accepted set, do not claim it is

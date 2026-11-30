@@ -7,6 +7,7 @@ import SwiftData
 @MainActor
 final class AppCoordinator {
     private let modelContext: ModelContext
+    let tutorModel = TutorModelManager()
 
     var appState: AppState = .gatingModel
     var modelGateStatus: ModelGateStatus = .loading
@@ -116,6 +117,15 @@ final class AppCoordinator {
 
     func finishPlacementReview() {
         appState = .home
+    }
+
+    func tutorRequest(for submission: QuestionSubmission, skill: Skill) -> TutorFeedbackRequest? {
+        guard tutorModel.status == .ready,
+              let phase = phases.first(where: { $0.id == skill.phaseId }) else { return nil }
+        return TutorFeedbackRequest(
+            tutor: tutorModel.tutor, question: submission.question, skill: skill,
+            level: phase.level, answer: submission.userAnswer
+        )
     }
 
     func openSkill(_ skill: Skill) {

@@ -53,11 +53,14 @@ final class AssessmentFlowTests: XCTestCase {
         viewModel.submitCurrentAnswer { try coordinator.completePlacementTest(submissions: $0) }
         XCTAssertTrue(viewModel.showingFeedback)
         XCTAssertEqual(viewModel.currentIndex, 0)
-        let explanation = viewModel.feedback
-        XCTAssertTrue(explanation.contains(try XCTUnwrap(QuestionFeedback.rule(for: first.id))))
+        XCTAssertTrue(viewModel.feedback.contains(try XCTUnwrap(QuestionFeedback.rule(for: first.id))))
+        let explanation = "Explicación generada."
+        viewModel.applyTutorFeedback(explanation, questionID: first.id)
         viewModel.submitCurrentAnswer { try coordinator.completePlacementTest(submissions: $0) }
         XCTAssertEqual(viewModel.submissions.count, 1)
         viewModel.advance { try coordinator.completePlacementTest(submissions: $0) }
+        viewModel.applyTutorFeedback("Resultado tardío.", questionID: first.id)
+        XCTAssertEqual(viewModel.submissions.first?.ragFeedback, explanation)
         for index in 1..<18 {
             let question = try XCTUnwrap(viewModel.currentQuestion)
             if question.questionType == .multipleChoice {
@@ -104,7 +107,10 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertTrue(viewModel.showingFeedback)
         XCTAssertEqual(viewModel.currentIndex, 0)
         XCTAssertTrue(viewModel.feedback.contains("### 📘 Regla clave"))
+        let first = try XCTUnwrap(viewModel.currentQuestion)
+        viewModel.applyTutorFeedback("Explicación generada.", questionID: first.id)
         viewModel.advance { try coordinator.completeSkillTest(submissions: $0) }
+        viewModel.applyTutorFeedback("Resultado tardío.", questionID: first.id)
         for _ in 1..<15 {
             viewModel.inputController.selectedChoice = "correct"
             viewModel.submit { try coordinator.completeSkillTest(submissions: $0) }
@@ -112,13 +118,13 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertEqual(coordinator.appState, .reviewingFeedback)
         let attempt = try XCTUnwrap(coordinator.activeAttempt)
         XCTAssertEqual(attempt.score, 14.0 / 15.0, accuracy: 0.0001)
-        XCTAssertNotNil(attempt.answers.first { $0.pointsEarned == 0 }?.ragFeedback)
+        XCTAssertEqual(attempt.answers.first { $0.pointsEarned == 0 }?.ragFeedback, "Explicación generada.")
         XCTAssertEqual(coordinator.activeSkill?.isPassed, true)
 
         let context = ModelContext(container)
         let saved = try XCTUnwrap(context.fetch(FetchDescriptor<AttemptModel>()).first?.toDomain())
         XCTAssertEqual(saved.answers.count, 15)
-        XCTAssertNotNil(saved.answers.first { $0.pointsEarned == 0 }?.ragFeedback)
+        XCTAssertEqual(saved.answers.first { $0.pointsEarned == 0 }?.ragFeedback, "Explicación generada.")
         let beforeUser = try XCTUnwrap(coordinator.currentUser)
         let beforeSkill = try XCTUnwrap(coordinator.activeSkill)
         let drill = MistakeDrillViewModel(attempt: attempt, questions: bank)
@@ -168,6 +174,29 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertNil(viewModel.currentQuestion)
     }
 
+    func testTutorGenerationSuccessFailureAndCancellation() async {
+        let skill = Skill(skillCode: "A1-01", topic: "Pronouns", phaseId: UUID())
+        let question = Question(skillId: skill.id, prompt: "Choose", correctAnswer: "it", questionType: .fillBlank)
+        let generator = TutorFeedbackGenerator()
+        func request(_ tutor: FakeFeedbackTutor) -> TutorFeedbackRequest {
+            TutorFeedbackRequest(tutor: tutor, question: question, skill: skill, level: .a1, answer: "wrong")
+        }
+
+        let success = await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
+        XCTAssertEqual(success, "Explicación generada.")
+        XCTAssertEqual(generator.status, .idle)
+        let failure = await generator.generate(request(FakeFeedbackTutor(shouldFail: true)))
+        XCTAssertNil(failure)
+        XCTAssertEqual(generator.status, .failed)
+        let cancelled = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
+        }
+        let cancelledResult = await cancelled.value
+        XCTAssertNil(cancelledResult)
+        XCTAssertEqual(generator.status, .idle)
+    }
+
     func testPrepositionFeedbackUsesQuestionRuleAndAcknowledgesUnrecognizedAlternatives() throws {
         let container = try DataLayer.makeModelContainer(inMemory: true)
         try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
@@ -186,6 +215,16 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertTrue(viewModel.feedback.contains("puede ser válida"))
         XCTAssertTrue(viewModel.feedback.contains("The picture is on the wall"))
         XCTAssertEqual(viewModel.submissions.first?.ragFeedback, viewModel.feedback)
+    }
+
+    private struct FakeFeedbackTutor: FeedbackTutor {
+        enum Failure: Error { case expected }
+        let shouldFail: Bool
+
+        func explain(question: Question, skill: Skill, level: PhaseLevel, answer: String) async throws -> String {
+            if shouldFail { throw Failure.expected }
+            return "Explicación generada."
+        }
     }
 
     func testEveryCurriculumQuestionHasSpecificFeedback() throws {

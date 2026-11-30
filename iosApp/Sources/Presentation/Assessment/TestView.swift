@@ -40,7 +40,12 @@ struct TestView: View {
                 }
             }
             .sheet(isPresented: $viewModel.showingFeedback) {
-                AssessmentFeedbackSheet(feedback: viewModel.feedback, onContinue: advance)
+                AssessmentFeedbackSheet(
+                    feedback: viewModel.feedback,
+                    request: viewModel.submissions.last.flatMap { coordinator.tutorRequest(for: $0, skill: viewModel.skill) },
+                    onGenerated: viewModel.applyTutorFeedback,
+                    onContinue: advance
+                )
             }
         }
     }

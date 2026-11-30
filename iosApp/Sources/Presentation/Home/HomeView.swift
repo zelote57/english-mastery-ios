@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
+    @State private var showingTutorSetup = false
 
     init(coordinator: AppCoordinator) {
         _viewModel = State(initialValue: HomeViewModel(coordinator: coordinator))
@@ -36,6 +37,14 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button("AI Tutor") { showingTutorSetup = true }
+            }
+            .sheet(isPresented: $showingTutorSetup) {
+                TutorModelSetupView(manager: viewModel.tutorModel) {
+                    showingTutorSetup = false
+                }
+            }
         }
     }
 }

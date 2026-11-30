@@ -14,6 +14,7 @@ final class HomeViewModel {
     var phases: [Phase] { coordinator.phases.sorted { $0.order < $1.order } }
     var skills: [Skill] { coordinator.skills }
     var attempts: [Attempt] { coordinator.attempts }
+    var tutorModel: TutorModelManager { coordinator.tutorModel }
 
     var overallProgressFraction: Double {
         guard !skills.isEmpty else { return 0.0 }

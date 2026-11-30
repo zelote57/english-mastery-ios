@@ -32,7 +32,15 @@ struct PlacementTestView: View {
                 }
             }
             .sheet(isPresented: $viewModel.showingFeedback) {
-                AssessmentFeedbackSheet(feedback: viewModel.feedback, onContinue: advance)
+                AssessmentFeedbackSheet(
+                    feedback: viewModel.feedback,
+                    request: viewModel.submissions.last.flatMap { submission in
+                        coordinator.skills.first(where: { $0.id == submission.question.skillId })
+                            .flatMap { coordinator.tutorRequest(for: submission, skill: $0) }
+                    },
+                    onGenerated: viewModel.applyTutorFeedback,
+                    onContinue: advance
+                )
             }
         }
     }

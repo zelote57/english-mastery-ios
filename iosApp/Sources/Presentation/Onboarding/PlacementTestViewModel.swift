@@ -81,6 +81,16 @@ final class PlacementTestViewModel {
             } catch {
                 submissionError = "Unable to save placement results. Please try again."
             }
+
+            func applyTutorFeedback(_ explanation: String, questionID: UUID) {
+                guard showingFeedback, submissions.count == currentIndex + 1,
+                      submissions[currentIndex].question.id == questionID else { return }
+                let submission = submissions[currentIndex]
+                submissions[currentIndex] = QuestionSubmission(
+                    question: submission.question, userAnswer: submission.userAnswer, ragFeedback: explanation
+                )
+                feedback = explanation
+            }
         }
     }
 }

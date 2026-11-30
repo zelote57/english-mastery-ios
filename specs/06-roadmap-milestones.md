@@ -104,10 +104,10 @@ The commit SHA identifies this build; configure and verify a release version bef
   with prepositions, while retaining binary grading and strict spelling for new attempts
 - [ ] Provide reviewed question-specific Spanish explanations with a rule, contrast, and examples
   as a dependable offline fallback; never describe an unverified equivalent as linguistically wrong
-- [ ] Integrate MLX Swift (or MediaPipe) for on-device inference (`Gemma` / `Phi-3-mini`)
-- [ ] Real `ModelGateView` with app-private model download
-- [ ] Streaming Spanish RAG-augmented explanation sheet in `TestView`
-- [ ] Persist dynamic `ragFeedback` to `AnswerRecord` for `FeedbackView`
+- [ ] Integrate MLX Swift for on-device inference (Qwen2.5 1.5B 4-bit; physical-device verification pending)
+- [ ] Validate optional app-private model download and cancellation on device
+- [ ] Validate asynchronous Spanish RAG-augmented feedback in skill and placement tests
+- [ ] Validate persistence of generated `ragFeedback` to `AnswerRecord` on device
 - [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
 - [ ] Evaluate feedback quality, equivalent and incorrect responses, persistence, offline behavior,
   failure recovery, latency, and memory on simulator and a physical iPhone before closing
@@ -122,8 +122,11 @@ Milestone 4 increments add curated alternatives to preposition and other transla
 question-specific offline rules for all 464 curriculum questions, including the 18 placement
 questions. Placement now gives immediate feedback, which can influence
 subsequent answers. These explanations do not diagnose every possible response, and the
-remaining curriculum still needs review. Neither
-retrieval nor local LLM inference is connected to the assessment by this increment.
+remaining curriculum still needs review. The next increment connects retrieval and local
+generation to both assessments, retaining the deterministic card for unavailable, failed or
+cancelled generation. Its runtime behavior, pedagogical quality, and physical-device resource
+use are not yet established. Exact metadata filtering still excludes some Spanish-interference
+documents, and structural output checks do not prove generated claims are correct.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

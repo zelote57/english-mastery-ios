@@ -1,13 +1,11 @@
 # 05 — UI Flows (SwiftUI)
 
 ## Current status versus target
-The navigation below describes the target flow. Currently `ModelGateView` loads the local
-curriculum without downloading a model, and `TestView` displays and persists a deterministic
-Spanish fallback based on the skill, question, and answer, with specific rules for all 464
-curriculum questions. Placement also displays feedback immediately;
-it does not retrieve RAG context,
-run an LLM, or stream generated feedback. Model provisioning and dynamic explanations are
-planned for Milestone 4. A separate diagnostic-only build presents the device benchmark
+The navigation below includes the Milestone 4 local tutor integration, which still requires
+physical-device verification. `ModelGateView` offers an optional model download or continuation
+without AI. The same setup can be opened from Home. Skill and placement assessments show
+deterministic feedback immediately and attempt an asynchronous local explanation when the model
+is installed; the learner can continue without waiting. A separate diagnostic-only build presents the device benchmark
 screen described in `06-roadmap-milestones.md`, without changing learner progress.
 Milestone 4 also targets question-specific educational fallback explanations and reviewed
 equivalent answers. An answer not in the accepted set must not be labelled linguistically
@@ -68,9 +66,10 @@ App Launch
 ## Main Views
 
 ### 1. `ModelGateView`
-- **State:** `loading` | `downloading(progress)` | `ready` | `error`
-- Verifies or downloads local LLM weights into app-private storage on first use.
-- Once `ready`, routes to `OnboardingView` (if `!user.hasCompletedOnboarding`) or `HomeView`.
+- Checks for a previously installed model and offers an optional, explicitly initiated download
+  of approximately 0.9 GB, with a cancel action and indeterminate download/verification state.
+- The learner can continue without it or retry later from Home; loading the curriculum remains
+  independent of model availability.
 
 ### 2. `OnboardingView` & `PlacementTestView`
 - Initial database seeding automatically provisions a default local `User` (`name: "Learner"`, `hasCompletedOnboarding: false`), allowing onboarding without a separate registration screen.

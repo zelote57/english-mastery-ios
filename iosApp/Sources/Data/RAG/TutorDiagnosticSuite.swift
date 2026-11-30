@@ -323,15 +323,15 @@ actor TutorDiagnosticRunner {
         case .critical: "critical"
         @unknown default: "unknown"
         }
+    }
 
-        private static func thermalRank(_ state: String) -> Int {
-            switch state {
-            case "nominal": 0
-            case "fair": 1
-            case "serious": 2
-            case "critical": 3
-            default: 4
-            }
+    private static func thermalRank(_ state: String) -> Int {
+        switch state {
+        case "nominal": 0
+        case "fair": 1
+        case "serious": 2
+        case "critical": 3
+        default: 4
         }
     }
 

@@ -125,6 +125,26 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertNil(viewModel.currentQuestion)
     }
 
+    func testPrepositionFeedbackUsesQuestionRuleAndAcknowledgesUnrecognizedAlternatives() throws {
+        let container = try DataLayer.makeModelContainer(inMemory: true)
+        try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
+        let coordinator = AppCoordinator(modelContext: container.mainContext)
+        coordinator.loadInitialState()
+        let skill = try XCTUnwrap(coordinator.skills.first { $0.skillCode == "A2_ADV-01" })
+        let bank = coordinator.questions.filter { $0.skillId == skill.id }
+        XCTAssertEqual(bank.count, 16)
+        XCTAssertTrue(bank.allSatisfy { PrepositionFeedback.rule(for: $0.id) != nil })
+        let question = try XCTUnwrap(bank.first { $0.correctAnswer == "The picture is on the wall" })
+        let viewModel = TestViewModel(skill: skill, questions: Array(repeating: question, count: 15), attempts: [])
+        viewModel.inputController.textAnswer = "The picture is in the wall"
+        viewModel.submit { _ in XCTFail("Should not finish yet") }
+        XCTAssertTrue(viewModel.showingFeedback)
+        XCTAssertTrue(viewModel.feedback.contains("Usa **on**"))
+        XCTAssertTrue(viewModel.feedback.contains("puede ser válida"))
+        XCTAssertTrue(viewModel.feedback.contains("The picture is on the wall"))
+        XCTAssertEqual(viewModel.submissions.first?.ragFeedback, viewModel.feedback)
+    }
+
     func testPreviouslyMissedAndUnseenQuestionsArePrioritized() {
         let skill = Skill(skillCode: "A1-01", topic: "Pronouns", phaseId: UUID())
         let bank = (0..<16).map { index in

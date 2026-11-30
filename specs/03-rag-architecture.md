@@ -14,6 +14,9 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 - Retrieval is not yet connected to the assessment UI. Wrong answers currently use a
   deterministic Spanish skill-rule fallback; model download, LLM inference and dynamic
   RAG-generated feedback are Milestone 4 work.
+- Milestone 4 also targets reviewed equivalent answers and question-specific pedagogical fallback
+  explanations. New scores remain binary and deterministic; a local LLM supplies explanations,
+  not official grading. Answers outside the reviewed set are not automatically proven wrong.
 - The isolated diagnostic benchmark has been run offline on a physical device, with usable
   timing and sampled memory evidence. No performance threshold has been defined; the procedure,
   results, and limitations are described in `06-roadmap-milestones.md`.
@@ -66,3 +69,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 4. Prompt is assembled with the error template variant, `{level}`, `{user_answer}`, `{correct_answer}`, `{question}`, and `{rag_chunks}`.
 5. On-device LLM generates the **Spanish** explanation (`### 💡 ¿Por qué no es correcta?`, `### 📘 Regla clave`, `### 🔍 Ejemplos prácticos`) — or a deterministic fallback card before LLM integration or if it fails.
 6. Sheet displays the explanation until the user taps **"Continue"**, and saves it in `AnswerRecord.ragFeedback` for review in `FeedbackView`.
+
+The fallback should explain the question's rule with a relevant contrast and example when
+reviewed material is available. If an answer is not in the accepted set, do not claim it is
+linguistically incorrect without sufficient evidence; distinguish an unrecognized alternative
+from a verified error. Keep grading and historical records independent of generated feedback.

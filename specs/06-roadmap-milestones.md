@@ -37,6 +37,12 @@ signing failure without first considering the loss of its local data. The standa
 export a diagnostic report; the owner reports the observed results manually without sharing
 credentials or learner responses.
 
+The owner reported that the standard app opened and assessments worked without internet,
+including incorrect answers, and that results were retained in history. The owner also reported
+that feedback was too generic and that valid alternative translations could be rejected; these
+are addressed in Milestone 4. The report did not separately establish every item in the
+checklist above.
+
 ### 🔍 Milestone 3 — RAG Pipeline
 - [x] Markdown/PDF parser with PDFKit
 - [x] Document chunking (~225 words as an approximate 300-token target) with 9-phase `level` metadata (`A1` to `B2_ADV`)
@@ -94,11 +100,34 @@ The commit SHA identifies this build; configure and verify a release version bef
    profiling and release distribution remain Milestone 5 work.
 
 ### 🤖 Milestone 4 — LLM Integration
+- [ ] Audit the assessment bank and add reviewed equivalent answers where appropriate, starting
+  with prepositions, while retaining binary grading and strict spelling for new attempts
+- [ ] Provide reviewed question-specific Spanish explanations with a rule, contrast, and examples
+  as a dependable offline fallback; never describe an unverified equivalent as linguistically wrong
 - [ ] Integrate MLX Swift (or MediaPipe) for on-device inference (`Gemma` / `Phi-3-mini`)
 - [ ] Real `ModelGateView` with app-private model download
 - [ ] Streaming Spanish RAG-augmented explanation sheet in `TestView`
 - [ ] Persist dynamic `ragFeedback` to `AnswerRecord` for `FeedbackView`
 - [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
+- [ ] Evaluate feedback quality, equivalent and incorrect responses, persistence, offline behavior,
+  failure recovery, latency, and memory on simulator and a physical iPhone before closing
+
+The local model is intended to explain, not determine official scores. Grading accepts only
+reviewed equivalent answers after the existing formatting normalization; correct use of an
+isolated preposition alone does not establish that the full translation is equivalent. Unknown
+alternatives remain outside the reviewed answer set and must not be presented as proven
+linguistic errors. Existing attempts, scores, and progress must not be recalculated.
+
+The first Milestone 4 increment adds curated alternatives to two preposition translations and
+question-specific offline rules for all 16 questions in `A2_ADV-01`. These explanations do not
+diagnose every possible response, and the remaining curriculum still needs review. Neither
+retrieval nor local LLM inference is connected to the assessment by this increment.
+
+The implementation must retain a usable offline experience when a model is unavailable or
+inference fails, and must not send learner answers or retrieval queries to a remote service.
+Model choice, download source, device compatibility, download size, performance criteria and
+licensing must be verified before selecting a runtime or shipping weights. User approval is
+required for any first-time model download.
 
 ### 🎯 Milestone 5 — Polish & Release
 - [ ] Animations and micro-interactions
@@ -113,7 +142,7 @@ The commit SHA identifies this build; configure and verify a release version bef
 > **P1:** Milestones 3-4 (RAG + on-device LLM)
 > **P2:** Milestone 5 (polish and launch)
 
-Curriculum version 4 corrects individual answer data. Existing installations reconcile bundled
+Curriculum version 5 adds reviewed alternatives for two preposition questions. Existing installations reconcile bundled
 content transactionally on launch; attempts and their original scores remain unchanged.
 Historical answers reference question IDs rather than question-text snapshots, so later
 content edits can change the wording displayed with an older attempt.

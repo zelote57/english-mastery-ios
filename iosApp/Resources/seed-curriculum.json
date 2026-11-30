@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "phases": [
     {
       "id": "5ff25c1c-8f32-5405-bbe4-9bc1ade7dfa5",
@@ -2410,7 +2410,9 @@
       "prompt": "Translate into English: \"El cuadro está en la pared.\"",
       "correctAnswer": "The picture is on the wall",
       "acceptedSynonyms": [
-        "The painting is on the wall"
+        "The painting is on the wall",
+        "The picture hangs on the wall",
+        "The painting hangs on the wall"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -2481,7 +2483,12 @@
       "correctAnswer": "See you at five",
       "acceptedSynonyms": [
         "We meet at five",
-        "See you at five o'clock"
+        "See you at five o'clock",
+        "We meet at five o'clock",
+        "I'll see you at five",
+        "I'll see you at five o'clock",
+        "I will see you at five",
+        "I will see you at five o'clock"
       ],
       "distractors": [],
       "questionType": "translation",

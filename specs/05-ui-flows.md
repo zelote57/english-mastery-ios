@@ -7,6 +7,9 @@ Spanish fallback based on the skill, question, and answer. It does not retrieve 
 run an LLM, or stream generated feedback. Model provisioning and dynamic explanations are
 planned for Milestone 4. A separate diagnostic-only build presents the device benchmark
 screen described in `06-roadmap-milestones.md`, without changing learner progress.
+Milestone 4 also targets question-specific educational fallback explanations and reviewed
+equivalent answers. An answer not in the accepted set must not be labelled linguistically
+wrong without evidence.
 
 ## Strict Language Separation Rule
 - **App UI & Assessments (English):** All SwiftUI navigation titles, labels, status badges, buttons (`"Start from Scratch"`, `"Take Placement Test"`, `"Start Test"`, `"Continue"`, `"Practice Missed Questions"`, `"Retry Test"`, `"Back to Home"`, `"Next Skill"`), and test prompts MUST be in **English**.

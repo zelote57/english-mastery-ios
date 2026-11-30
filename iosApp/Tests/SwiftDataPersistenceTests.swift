@@ -311,6 +311,40 @@ final class SwiftDataPersistenceTests: XCTestCase {
         XCTAssertEqual(try readContext.fetchCount(FetchDescriptor<AttemptModel>()), 1)
     }
 
+    func testPrepositionEquivalentsReconcileWithoutRegradingHistory() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        try CurriculumSeeder.seedIfNeeded(in: context)
+        let question = try XCTUnwrap(context.fetch(FetchDescriptor<QuestionModel>()).first {
+            $0.correctAnswer == "The picture is on the wall"
+        })
+        let user = try XCTUnwrap(context.fetch(FetchDescriptor<UserModel>()).first)
+        let skill = try XCTUnwrap(question.skill)
+        let attemptId = UUID()
+        question.acceptedSynonymsJSON = #"["The painting is on the wall"]"#
+        let record = AnswerRecord(attemptId: attemptId, questionId: question.id,
+                                  userAnswer: "The painting hangs on the wall", pointsEarned: 0)
+        context.insert(AttemptModel(from: Attempt(id: attemptId, userId: user.id, skillId: skill.id,
+                                                  score: 0, earnedPoints: 0, totalQuestions: 1,
+                                                  correctAnswers: 0, answers: [record])))
+        try context.save()
+        try CurriculumSeeder.seedIfNeeded(in: context)
+
+        let readContext = ModelContext(container)
+        let updated = try XCTUnwrap(readContext.fetch(FetchDescriptor<QuestionModel>()).first { $0.id == question.id }?.toDomain())
+        XCTAssertEqual(ScoringEngine.grade(answer: "The painting hangs on the wall.", for: updated).pointsEarned, 1)
+        XCTAssertEqual(ScoringEngine.grade(answer: "The painting hangs in the wall", for: updated).pointsEarned, 0)
+        XCTAssertEqual(ScoringEngine.grade(answer: "The paintng hangs on the wall", for: updated).pointsEarned, 0)
+        let meeting = try XCTUnwrap(readContext.fetch(FetchDescriptor<QuestionModel>()).first {
+            $0.correctAnswer == "See you at five"
+        }?.toDomain())
+        XCTAssertEqual(ScoringEngine.grade(answer: "I'll see you at five o'clock", for: meeting).pointsEarned, 1)
+        XCTAssertEqual(ScoringEngine.grade(answer: "I'll see you on five", for: meeting).pointsEarned, 0)
+        let oldAttempt = try XCTUnwrap(readContext.fetch(FetchDescriptor<AttemptModel>()).first?.toDomain())
+        XCTAssertEqual(oldAttempt.answers.first?.pointsEarned, 0)
+        XCTAssertEqual(oldAttempt.score, 0)
+    }
+
     func testCorruptQuestionDataStopsSnapshotLoading() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext

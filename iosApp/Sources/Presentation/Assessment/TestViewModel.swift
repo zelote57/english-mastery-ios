@@ -96,17 +96,19 @@ final class TestViewModel {
             "B2_ADV-02": "Una colocación combina palabras que suelen usarse juntas, como make a decision.",
             "B2_ADV-03": "Elige el conector según la relación entre las ideas, como contraste o consecuencia."
         ]
-        let rule = rules[skill.skillCode] ?? "Compara las palabras y su orden con la respuesta esperada."
+        let rule = PrepositionFeedback.rule(for: question.id)
+            ?? rules[skill.skillCode]
+            ?? "Compara las palabras y su orden con la respuesta esperada."
         return """
         ### 💡 ¿Por qué no es correcta?
-        Tu respuesta no coincide con la respuesta esperada para esta pregunta.
+        Tu respuesta no coincide con las respuestas reconocidas para esta pregunta. Una formulación distinta puede ser válida aunque todavía no esté incluida.
 
         ### 📘 Regla clave
         \(rule)
 
         ### 🔍 Ejemplos prácticos
-        - ❌ Tu respuesta: \(answer)
-        - ✅ Respuesta esperada: \(question.correctAnswer)
+        - Tu respuesta: \(answer)
+        - Una respuesta aceptada: \(question.correctAnswer)
         """
     }
 }

@@ -81,3 +81,8 @@
   - **Incorrect (`pointsEarned = 0.0`):** Any mismatch, including a spelling error (`isCorrect = false`) → triggers immediate Spanish feedback sheet in `TestView` (stored in `AnswerRecord.ragFeedback`) and queues the question for `"Practice Missed Questions"` (`MistakeDrillView`).
 
 Historical partial-credit answers, scores, and progress are retained without recalculation.
+
+Milestone 4 will review and expand question-specific equivalent answers, beginning with
+prepositions. An answer must preserve the intended full meaning and grammar, not merely
+contain the target preposition. An unlisted response is currently scored `0.0` by the
+deterministic grader, but is not necessarily linguistically incorrect. Spelling remains strict.

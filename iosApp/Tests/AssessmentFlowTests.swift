@@ -188,6 +188,15 @@ final class AssessmentFlowTests: XCTestCase {
         let failure = await generator.generate(request(FakeFeedbackTutor(shouldFail: true)))
         XCTAssertNil(failure)
         XCTAssertEqual(generator.status, .failed("Cargando el modelo de IA: error MLX (7)."))
+        let rejectedRequest = TutorFeedbackRequest(
+            tutor: RejectedFeedbackTutor(), question: question, skill: skill, level: .a1, answer: "wrong"
+        )
+        let rejected = await generator.generate(rejectedRequest)
+        XCTAssertNil(rejected)
+        XCTAssertEqual(generator.rejectedOutput, "Formato inesperado")
+        XCTAssertEqual(generator.status, .failed("La explicación generada no cumplió el formato requerido."))
+        _ = await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
+        XCTAssertNil(generator.rejectedOutput)
         let cancelled = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
@@ -300,5 +309,15 @@ private struct FakeFeedbackTutor: FeedbackTutor {
     ) async throws -> String {
         if shouldFail { throw LocalTutor.TutorError.failed(.loading, "MLX", 7) }
         return "Explicación generada."
+    }
+
+}
+
+private struct RejectedFeedbackTutor: FeedbackTutor {
+    func explain(
+        question: Question, skill: Skill, level: PhaseLevel, answer: String,
+        progress: @Sendable (TutorStage) async -> Void
+    ) async throws -> String {
+        throw LocalTutor.TutorError.invalidOutput("Formato inesperado")
     }
 }

@@ -63,7 +63,21 @@ final class TutorModelManager {
             status = .ready
         } catch {
             status = error is CancellationError || Task.isCancelled
-                ? .notInstalled : .failed(error.localizedDescription)
+                ? .notInstalled : .failed(Self.downloadError(error))
+        }
+    }
+
+    private static func downloadError(_ error: Error) -> String {
+        guard let error = error as? URLError else { return error.localizedDescription }
+        switch error.code {
+        case .networkConnectionLost:
+            return "Se perdió la conexión durante la descarga. Vuelve a intentarlo."
+        case .notConnectedToInternet:
+            return "No hay conexión a internet. Conéctate y vuelve a intentarlo."
+        case .timedOut:
+            return "La descarga agotó el tiempo de espera. Vuelve a intentarlo."
+        default:
+            return "No se pudo completar la descarga (error de red \(error.errorCode))."
         }
     }
 }

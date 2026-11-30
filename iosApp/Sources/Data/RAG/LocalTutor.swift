@@ -29,7 +29,8 @@ struct TutorFeedbackRequest: Sendable {
 actor LocalTutor: FeedbackTutor {
     enum TutorError: LocalizedError {
         case noContext
-        case invalidOutput
+        case invalidOutput(String)
+        case modelUnavailable
         case busy
         case failed(TutorStage, String, Int)
 
@@ -37,6 +38,7 @@ actor LocalTutor: FeedbackTutor {
             switch self {
             case .noContext: "No se encontraron reglas para esta pregunta."
             case .invalidOutput: "La explicación generada no cumplió el formato requerido."
+            case .modelUnavailable: "No se pudo cargar el modelo del tutor."
             case .busy: "El tutor aún está terminando una consulta anterior."
             case .failed(let stage, let domain, let code):
                 "\(stage.rawValue): error \(domain) (\(code))."
@@ -81,7 +83,7 @@ actor LocalTutor: FeedbackTutor {
                 await progress(stage)
                 model = try await LLMModelFactory.shared.loadContainer(configuration: .init(directory: directory))
             }
-            guard let model else { throw TutorError.invalidOutput }
+            guard let model else { throw TutorError.modelUnavailable }
             let context = chunks.map(\.content).joined(separator: "\n\n")
             let prompt = """
             Eres un tutor de inglés para hispanohablantes. Usa solo las reglas del contexto.
@@ -115,7 +117,7 @@ actor LocalTutor: FeedbackTutor {
             try Task.checkCancellation()
             stage = .validating
             await progress(stage)
-            guard Self.isValidOutput(result) else { throw TutorError.invalidOutput }
+            guard Self.isValidOutput(result) else { throw TutorError.invalidOutput(result) }
             return result
         } catch {
             if error is CancellationError || Task.isCancelled { throw CancellationError() }

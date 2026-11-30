@@ -17,6 +17,13 @@ struct AssessmentFeedbackSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("No se pudo generar la explicación con IA. Se muestra la explicación disponible.")
                         Text(reason).textSelection(.enabled)
+                        if let output = generator.rejectedOutput {
+                            DisclosureGroup("Ver respuesta rechazada para diagnóstico") {
+                                Text("La respuesta puede incluir lo que escribiste. Revísala antes de compartirla.")
+                                Text(verbatim: output.isEmpty ? "(La respuesta está vacía)" : output)
+                                    .textSelection(.enabled)
+                            }
+                        }
                     }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -28,7 +35,7 @@ struct AssessmentFeedbackSheet: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                 }
-                Text(LocalizedStringKey(feedback))
+                FeedbackText(feedback: feedback)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }

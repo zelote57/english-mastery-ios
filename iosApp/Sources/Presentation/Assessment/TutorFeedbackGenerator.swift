@@ -12,8 +12,10 @@ final class TutorFeedbackGenerator {
     }
 
     private(set) var status: Status = .idle
+    private(set) var rejectedOutput: String?
 
     func generate(_ request: TutorFeedbackRequest) async -> String? {
+        rejectedOutput = nil
         status = .generating(.checking)
         do {
             let result = try await request.tutor.explain(
@@ -25,6 +27,10 @@ final class TutorFeedbackGenerator {
             status = .finished
             return result
         } catch {
+            if !Task.isCancelled, let tutorError = error as? LocalTutor.TutorError,
+               case .invalidOutput(let output) = tutorError {
+                rejectedOutput = output
+            }
             status = error is CancellationError || Task.isCancelled
                 ? .idle : .failed(error.localizedDescription)
             return nil

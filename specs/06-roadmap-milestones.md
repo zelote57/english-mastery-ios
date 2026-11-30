@@ -128,9 +128,10 @@ generation to both assessments, retaining the deterministic card for unavailable
 cancelled generation. Its runtime behavior, pedagogical quality, and physical-device resource
 use are not yet established. Exact metadata filtering still excludes some Spanish-interference
 documents, and structural output checks do not prove generated claims are correct.
-An iPhone 14 Pro test reported interrupted downloads and failed AI feedback. The foreground
-download is not resumable; inference-stage diagnostics are intended to help identify the failure
-in a subsequent device test and do not establish its cause or resolution.
+An iPhone 14 Pro test reported a progress indicator remaining at 0%, an interrupted download,
+and AI output rejected by structural validation. The foreground download is not resumable.
+The exact output mismatch and the behavior of progress updates still require investigation
+and subsequent device testing.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

@@ -27,7 +27,7 @@ struct FeedbackView: View {
                                 coordinator.questions.first { $0.id == answer.questionId }?.prompt ?? "Question"
                             ) {
                                 if let feedback = answer.ragFeedback {
-                                    Text(LocalizedStringKey(feedback))
+                                    FeedbackText(feedback: feedback)
                                 }
                             }
                         }

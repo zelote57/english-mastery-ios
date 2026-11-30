@@ -9,7 +9,7 @@ struct TutorModelSetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "brain.head.profile").font(.largeTitle)
             Text("Offline AI Tutor").font(.title2.bold())
-            Text("Optional download: approximately 0.9 GB. After installation, explanations run on your device without internet. Standard feedback remains available without the model.")
+            Text("Optional download: Qwen2.5 1.5B from Hugging Face, approximately 0.9 GB. After installation, explanations run on your device without internet. Standard feedback remains available without the model.")
                 .multilineTextAlignment(.center)
             switch manager.status {
             case .checking:

@@ -197,6 +197,24 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertEqual(generator.status, .idle)
     }
 
+    func testTutorRejectsMalformedOrExcessiveFeedback() {
+        let valid = """
+        ### 💡 ¿Qué ocurrió?
+        Revisa tu respuesta.
+        ### 📘 Regla clave
+        Usa la regla.
+        ### 🔍 Ejemplos prácticos
+        Un ejemplo.
+        """
+        XCTAssertTrue(LocalTutor.isValidOutput(valid))
+        XCTAssertFalse(LocalTutor.isValidOutput(valid.replacingOccurrences(of: "Usa la regla.", with: "")))
+        XCTAssertFalse(LocalTutor.isValidOutput(valid + "\n### Extra\nTexto"))
+        let wordCount = valid.split(whereSeparator: \.isWhitespace).count
+        let words149 = valid + "\n" + Array(repeating: "palabra", count: 149 - wordCount).joined(separator: " ")
+        XCTAssertTrue(LocalTutor.isValidOutput(words149))
+        XCTAssertFalse(LocalTutor.isValidOutput(words149 + " palabra"))
+    }
+
     func testPrepositionFeedbackUsesQuestionRuleAndAcknowledgesUnrecognizedAlternatives() throws {
         let container = try DataLayer.makeModelContainer(inMemory: true)
         try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
@@ -215,16 +233,6 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertTrue(viewModel.feedback.contains("puede ser válida"))
         XCTAssertTrue(viewModel.feedback.contains("The picture is on the wall"))
         XCTAssertEqual(viewModel.submissions.first?.ragFeedback, viewModel.feedback)
-    }
-
-    private struct FakeFeedbackTutor: FeedbackTutor {
-        enum Failure: Error { case expected }
-        let shouldFail: Bool
-
-        func explain(question: Question, skill: Skill, level: PhaseLevel, answer: String) async throws -> String {
-            if shouldFail { throw Failure.expected }
-            return "Explicación generada."
-        }
     }
 
     func testEveryCurriculumQuestionHasSpecificFeedback() throws {
@@ -280,5 +288,15 @@ final class AssessmentFlowTests: XCTestCase {
         let selected = Set(viewModel.questions.map(\.id))
         XCTAssertTrue(selected.contains(bank[0].id))
         XCTAssertTrue(selected.contains(bank[15].id))
+    }
+}
+
+private struct FakeFeedbackTutor: FeedbackTutor {
+    enum Failure: Error { case expected }
+    let shouldFail: Bool
+
+    func explain(question: Question, skill: Skill, level: PhaseLevel, answer: String) async throws -> String {
+        if shouldFail { throw Failure.expected }
+        return "Explicación generada."
     }
 }

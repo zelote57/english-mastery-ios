@@ -62,15 +62,15 @@ final class TestViewModel {
             currentIndex += 1
             inputController.load(question: questions[currentIndex])
         }
+    }
 
-        func applyTutorFeedback(_ explanation: String, questionID: UUID) {
-            guard showingFeedback, submissions.count == currentIndex + 1,
-                  submissions[currentIndex].question.id == questionID else { return }
-            let submission = submissions[currentIndex]
-            submissions[currentIndex] = QuestionSubmission(
-                question: submission.question, userAnswer: submission.userAnswer, ragFeedback: explanation
-            )
-            feedback = explanation
-        }
+    func applyTutorFeedback(_ explanation: String, questionID: UUID) {
+        guard showingFeedback, submissions.count == currentIndex + 1,
+              submissions[currentIndex].question.id == questionID else { return }
+        let submission = submissions[currentIndex]
+        submissions[currentIndex] = QuestionSubmission(
+            question: submission.question, userAnswer: submission.userAnswer, ragFeedback: explanation
+        )
+        feedback = explanation
     }
 }

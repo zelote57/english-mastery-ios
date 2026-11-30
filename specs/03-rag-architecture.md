@@ -81,7 +81,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 3. **Top-3 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity.
 4. Prompt is assembled with the error template variant, `{level}`, `{user_answer}`, `{correct_answer}`, `{question}`, and `{rag_chunks}`.
 5. On-device LLM attempts a **Spanish** explanation with three headings. Structural validation
-   rejects missing headings or output of 150 words or more; it cannot establish factual or
+   rejects missing, empty, extra or out-of-order sections and output of 150 words or more; it cannot establish factual or
    pedagogical correctness. The sheet warns that AI explanations may contain mistakes.
 6. The deterministic card appears immediately; an accepted model result replaces it while the
    sheet remains open. **"Continue"** cancels pending work, and the explanation shown is saved

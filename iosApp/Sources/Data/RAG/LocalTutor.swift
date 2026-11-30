@@ -76,12 +76,27 @@ actor LocalTutor: FeedbackTutor {
             ).output
         }
         try Task.checkCancellation()
-        guard result.contains("### 💡 ¿Qué ocurrió?"),
-              result.contains("### 📘 Regla clave"),
-              result.contains("### 🔍 Ejemplos prácticos"),
-              result.split(whereSeparator: \.isWhitespace).count < 150 else {
-            throw TutorError.invalidOutput
-        }
+        guard Self.isValidOutput(result) else { throw TutorError.invalidOutput }
         return result
+    }
+
+    static func isValidOutput(_ text: String) -> Bool {
+        guard text.split(whereSeparator: \.isWhitespace).count < 150 else { return false }
+        let headings = ["### 💡 ¿Qué ocurrió?", "### 📘 Regla clave", "### 🔍 Ejemplos prácticos"]
+        var index = -1
+        var hasContent = false
+        for line in text.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("###") {
+                guard (index == -1 || hasContent), index + 1 < headings.count,
+                      trimmed == headings[index + 1] else { return false }
+                index += 1
+                hasContent = false
+            } else if !trimmed.isEmpty {
+                guard index >= 0 else { return false }
+                hasContent = true
+            }
+        }
+        return index == headings.count - 1 && hasContent
     }
 }

@@ -190,7 +190,7 @@ actor TutorDiagnosticRunner {
         report: TutorDiagnosticReport, limit: Int,
         explain: @Sendable (Question, Skill, PhaseLevel, String, @Sendable (TutorStage) async -> Void,
                             @Sendable ([KnowledgeChunk]) async -> Void) async throws -> String,
-        progress: @Sendable (TutorStage) async -> Void,
+        progress: @escaping @Sendable (TutorStage) async -> Void,
         updated: @Sendable (TutorDiagnosticReport) async -> Void
     ) async throws -> TutorDiagnosticReport {
         let encoder = JSONEncoder()

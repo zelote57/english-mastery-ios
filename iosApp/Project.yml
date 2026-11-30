@@ -20,7 +20,7 @@ settings:
 packages:
   MLXSwiftLM:
     url: https://github.com/ml-explore/mlx-swift-lm
-    exactVersion: 2.25.9
+    exactVersion: 2.29.3
 
 targets:
   EnglishMastery:

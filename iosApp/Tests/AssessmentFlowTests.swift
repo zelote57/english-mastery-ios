@@ -218,10 +218,20 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertTrue(LocalTutor.isValidOutput(valid))
         XCTAssertFalse(LocalTutor.isValidOutput(valid.replacingOccurrences(of: "Usa la regla.", with: "")))
         XCTAssertFalse(LocalTutor.isValidOutput(valid + "\n### Extra\nTexto"))
+        XCTAssertFalse(LocalTutor.isValidOutput(valid, reachedTokenLimit: true))
+        XCTAssertTrue(LocalTutor.isValidOutput(valid + "\nOtro ejemplo."))
+        XCTAssertFalse(LocalTutor.isValidOutput(valid + "\nOtro ejemplo.\nUn tercer ejemplo."))
         let wordCount = valid.split(whereSeparator: \.isWhitespace).count
         let words149 = valid + "\n" + Array(repeating: "palabra", count: 149 - wordCount).joined(separator: " ")
         XCTAssertTrue(LocalTutor.isValidOutput(words149))
         XCTAssertFalse(LocalTutor.isValidOutput(words149 + " palabra"))
+    }
+
+    func testAnimalPronounFallbackContrastsSubjectAndPossessive() throws {
+        let id = try XCTUnwrap(UUID(uuidString: "73cd2535-87d6-5c0b-8035-964c513aea02"))
+        let rule = try XCTUnwrap(QuestionFeedback.rule(for: id))
+        XCTAssertTrue(rule.contains("sujeto antes de **is**"))
+        XCTAssertTrue(rule.contains("**Its** indica posesión"))
     }
 
     func testPrepositionFeedbackUsesQuestionRuleAndAcknowledgesUnrecognizedAlternatives() throws {

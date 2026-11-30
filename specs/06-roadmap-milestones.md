@@ -130,8 +130,11 @@ use are not yet established. Exact metadata filtering still excludes some Spanis
 documents, and structural output checks do not prove generated claims are correct.
 An iPhone 14 Pro test reported a progress indicator remaining at 0%, an interrupted download,
 and AI output rejected by structural validation. The foreground download is not resumable.
-The exact output mismatch and the behavior of progress updates still require investigation
-and subsequent device testing.
+The output was repetitive, exceeded the word limit, was cut off during an example, and
+overgeneralized "it" versus "its". Prompt and validation changes require a new device test;
+they do not guarantee factual correctness. Progress updates also require further investigation.
+The A1 pronouns source was updated after the earlier retrieval benchmark; its previous result
+does not validate the updated corpus, which requires re-running the benchmark.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

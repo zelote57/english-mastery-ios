@@ -4,6 +4,8 @@ Personal subject pronouns identify who or what performs an action. Use **I** for
 
 Use an object pronoun after a verb or preposition: **me, you, him, her, it, us, them**. Choose the form by its role in the English sentence, not by whether the Spanish translation contains a separate pronoun.
 
+**It** can be the subject of a sentence: “The dog is friendly. It is playful.” **Its** expresses possession before a noun: “Its tail is short.” These forms have different roles; **its** is not a subject pronoun.
+
 - ❌ “Is my friend.” → ✅ “She is my friend.” — Ella es mi amiga.
 - ❌ “Me work here.” → ✅ “I work here.” — Yo trabajo aquí.
 - ❌ “I see they.” → ✅ “I see them.” — Los veo.

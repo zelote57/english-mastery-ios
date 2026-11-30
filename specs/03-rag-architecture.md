@@ -76,10 +76,12 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   is not a persistent background session and cannot resume after interruption.
 - Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
 - **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
-- A physical-device test reached generation, but the result was rejected by the structural
-  validator. The rejected text is not available in that report, so the specific mismatch is
-  unknown. A local, opt-in diagnostic disclosure shows the rejected text; it is not saved or
-  uploaded and may contain the learner's answer.
+- A physical-device test produced a repetitive explanation of more than 150 words, cut off in
+  its eighth example, and overgeneralized the distinction between "it" and "its". The prompt
+  now requests concise, contextual explanations and at most two examples; output reaching
+  the token limit is rejected. These changes still require device and pedagogical validation.
+  A local, opt-in diagnostic disclosure shows rejected text; it is not saved or uploaded and
+  may contain the learner's answer.
 
 ## Query Flow (Immediate Interruption on Wrong Answer)
 1. User submits an incorrect (`0.0` pt) answer in `TestView` → test progression pauses immediately.
@@ -87,7 +89,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 3. **Top-3 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity.
 4. Prompt is assembled with the error template variant, `{level}`, `{user_answer}`, `{correct_answer}`, `{question}`, and `{rag_chunks}`.
 5. On-device LLM attempts a **Spanish** explanation with three headings. Structural validation
-   rejects missing, empty, extra or out-of-order sections and output of 150 words or more; it cannot establish factual or
+   rejects missing, empty, extra or out-of-order sections, more than two example lines,
+   output reaching the token limit, and output of 150 words or more; it cannot establish factual or
    pedagogical correctness. The sheet warns that AI explanations may contain mistakes.
 6. The deterministic card appears immediately; an accepted model result replaces it while the
    sheet remains open. **"Continue"** cancels pending work, and the explanation shown is saved

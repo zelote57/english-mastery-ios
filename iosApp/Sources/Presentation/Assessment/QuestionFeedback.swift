@@ -424,7 +424,7 @@ enum QuestionFeedback {
             "8528b4b6-c30c-56d0-8414-24304e207431": "El sujeto **I** significa «yo» y se combina con **am**: *I am a student*. *Me* es pronombre de objeto; *my* expresa posesión.",
             "7cf8657f-e79c-521d-bae3-89cdf82c86d3": "**She** sustituye a Maria como sujeto: *She works in a hospital*. Después de *she*, el presente simple lleva *works*.",
             "9a9ede30-a769-513b-a2fe-ce9c339184a5": "**We** incluye al hablante y a Carlos: *We can start now*. *Us* se usa como objeto, por ejemplo, *help us*.",
-            "73cd2535-87d6-5c0b-8035-964c513aea02": "**It** puede referirse a un animal: *It is very friendly*. También se aceptan **he** y **she** para un animal cuyo sexo se conoce.",
+            "73cd2535-87d6-5c0b-8035-964c513aea02": "**It** es el sujeto antes de **is**: *It is very friendly*. **Its** indica posesión y acompaña a un sustantivo: *Its tail is short*. También se aceptan **he** y **she** para un animal cuyo sexo se conoce.",
             "95a7dc61-2299-5699-92a6-b21ba4b28e10": "**They** sustituye a Tom y Anna como sujeto plural: *They speak English*. *Them* es pronombre de objeto.",
             "4f782b10-6489-54b4-8c7b-4231593acedf": "**He** significa «él» y **my** expresa «mi»: *He is my friend*. También se puede contraer *he is* como *he's*.",
             "6435a652-cf2e-5808-8137-ffbcccfe8772": "Después del verbo *help* se usa el pronombre de objeto **me**: *Can you help me?* Como sujeto se usaría *I*.",

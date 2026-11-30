@@ -188,18 +188,41 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertEqual(viewModel.submissions.first?.ragFeedback, viewModel.feedback)
     }
 
-    func testPronounQuestionsHaveSpecificFeedback() throws {
+    func testEveryCurriculumQuestionHasSpecificFeedback() throws {
         let container = try DataLayer.makeModelContainer(inMemory: true)
         try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
         let coordinator = AppCoordinator(modelContext: container.mainContext)
         coordinator.loadInitialState()
-        let skill = try XCTUnwrap(coordinator.skills.first { $0.skillCode == "A1-01" })
-        let bank = coordinator.questions.filter { $0.skillId == skill.id }
-        XCTAssertEqual(bank.count, 16)
-        XCTAssertTrue(bank.allSatisfy { QuestionFeedback.rule(for: $0.id) != nil })
-        let dog = try XCTUnwrap(bank.first { $0.correctAnswer == "It" })
+        XCTAssertEqual(coordinator.questions.count, 464)
+        for question in coordinator.questions {
+            XCTAssertNotNil(QuestionFeedback.rule(for: question.id), question.prompt)
+        }
+        let dog = try XCTUnwrap(coordinator.questions.first {
+            $0.correctAnswer == "It" && $0.prompt.contains("dog")
+        })
         XCTAssertEqual(ScoringEngine.grade(answer: "She", for: dog).pointsEarned, 1)
         XCTAssertTrue(try XCTUnwrap(QuestionFeedback.rule(for: dog.id)).contains("También se aceptan"))
+    }
+
+    func testFeedbackExplainsRepresentativeB1AndB2Mistakes() throws {
+        let container = try DataLayer.makeModelContainer(inMemory: true)
+        try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
+        let coordinator = AppCoordinator(modelContext: container.mainContext)
+        coordinator.loadInitialState()
+        let examples = [
+            ("I really enjoy ___ novels", "to read", "enjoy", "reading"),
+            ("Remember ___ the door", "locking", "to lock", "remember locking"),
+            ("The hotel was noisy", "furthermore", "Nevertheless", "contraste")
+        ]
+        for (prompt, answer, expectedRule, contrast) in examples {
+            let question = try XCTUnwrap(coordinator.questions.first { $0.prompt.contains(prompt) })
+            let skill = try XCTUnwrap(coordinator.skills.first { $0.id == question.skillId })
+            XCTAssertEqual(ScoringEngine.grade(answer: answer, for: question).pointsEarned, 0)
+            let feedback = AssessmentFeedback.make(skill: skill, question: question, answer: answer)
+            XCTAssertTrue(feedback.contains(expectedRule))
+            XCTAssertTrue(feedback.contains(contrast))
+            XCTAssertTrue(feedback.contains(answer))
+        }
     }
 
     func testPreviouslyMissedAndUnseenQuestionsArePrioritized() {

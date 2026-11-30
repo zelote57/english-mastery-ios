@@ -12,8 +12,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   phase/topic filters and manually selected text evidence: 36/36 top-3 and 33/36 top-1. This is
   a limited substring-based sample, not proof of semantic relevance for all responses.
 - Retrieval is not yet connected to the assessment UI. Wrong answers currently use a
-  deterministic Spanish fallback with question-specific rules for the 16 preposition
-  questions, the 16 pronoun questions, and all 18 placement questions, and skill-level rules elsewhere. Both placement
+  deterministic Spanish fallback with question-specific rules for all 464 curriculum
+  questions; skill-level rules remain as a fallback for other questions. Both placement
   and skill assessments show immediate feedback; model download, LLM inference and dynamic
   RAG-generated feedback are Milestone 4 work.
 - Milestone 4 also targets reviewed equivalent answers and question-specific pedagogical fallback

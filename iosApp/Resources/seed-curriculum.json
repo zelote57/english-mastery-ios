@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "phases": [
     {
       "id": "5ff25c1c-8f32-5405-bbe4-9bc1ade7dfa5",
@@ -704,7 +704,8 @@
       "prompt": "Translate into English: \"Tengo un coche rojo.\"",
       "correctAnswer": "I have a red car",
       "acceptedSynonyms": [
-        "I've got a red car"
+        "I've got a red car",
+        "I have got a red car"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -1714,7 +1715,12 @@
       "correctAnswer": "Yesterday evening we watched a movie",
       "acceptedSynonyms": [
         "Last night we watched a film",
-        "Last night we watched a movie"
+        "Last night we watched a movie",
+        "Yesterday evening we watched a film",
+        "We watched a movie yesterday evening",
+        "We watched a film yesterday evening",
+        "We watched a film last night",
+        "We watched a movie last night"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -3011,7 +3017,10 @@
       "skillId": "8acb2ba6-c2e2-5207-a399-ec48dd7cb888",
       "prompt": "Translate into English: \"¿Alguna vez has montado a caballo?\"",
       "correctAnswer": "Have you ever ridden a horse",
-      "acceptedSynonyms": [],
+      "acceptedSynonyms": [
+        "Have you ever been horse riding",
+        "Have you ever been horseback riding"
+      ],
       "distractors": [],
       "questionType": "translation",
       "isPlacementEligible": false
@@ -3591,7 +3600,8 @@
       "correctAnswer": "If I had money, I would travel around the world",
       "acceptedSynonyms": [
         "If I had money I would travel around the world",
-        "If I had money, I'd travel around the world"
+        "If I had money, I'd travel around the world",
+        "If I had money I'd travel around the world"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -3666,7 +3676,8 @@
       "correctAnswer": "If you study hard, you will pass",
       "acceptedSynonyms": [
         "If you study hard you will pass",
-        "If you study hard, you'll pass"
+        "If you study hard, you'll pass",
+        "If you study hard you'll pass"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -4043,7 +4054,10 @@
       "correctAnswer": "He stopped smoking two years ago",
       "acceptedSynonyms": [
         "She stopped smoking two years ago",
-        "He quit smoking two years ago"
+        "He quit smoking two years ago",
+        "She quit smoking two years ago",
+        "He gave up smoking two years ago",
+        "She gave up smoking two years ago"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -4436,7 +4450,8 @@
       "correctAnswer": "It can't be that late already",
       "acceptedSynonyms": [
         "It cannot be so late already",
-        "It can't be so late already"
+        "It can't be so late already",
+        "It cannot be that late already"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -4558,7 +4573,16 @@
       "correctAnswer": "Turn off the light, please",
       "acceptedSynonyms": [
         "Turn the light off, please",
-        "Switch off the light, please"
+        "Switch off the light, please",
+        "Switch the light off, please",
+        "Turn off the light please",
+        "Turn the light off please",
+        "Switch off the light please",
+        "Switch the light off please",
+        "Please turn off the light",
+        "Please turn the light off",
+        "Please switch off the light",
+        "Please switch the light off"
       ],
       "distractors": [],
       "questionType": "translation",
@@ -5415,7 +5439,8 @@
       "correctAnswer": "I would rather stay at home tonight",
       "acceptedSynonyms": [
         "I'd rather stay home tonight",
-        "I would rather stay home tonight"
+        "I would rather stay home tonight",
+        "I'd rather stay at home tonight"
       ],
       "distractors": [],
       "questionType": "translation",

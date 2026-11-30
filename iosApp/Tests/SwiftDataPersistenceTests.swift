@@ -348,13 +348,24 @@ final class SwiftDataPersistenceTests: XCTestCase {
     func testReviewedTranslationAlternativesRetainMeaningAndStrictSpelling() throws {
         let container = try makeInMemoryContainer()
         try CurriculumSeeder.seedIfNeeded(in: container.mainContext)
-        let questions = try container.mainContext.fetch(FetchDescriptor<QuestionModel>()).compactMap { $0.toDomain() }
+        let context = container.mainContext
+        let model = try XCTUnwrap(context.fetch(FetchDescriptor<QuestionModel>()).first {
+            $0.correctAnswer == "Have you ever ridden a horse"
+        })
+        model.acceptedSynonymsJSON = "[]"
+        try context.save()
+        try CurriculumSeeder.seedIfNeeded(in: context)
+        let questions = try context.fetch(FetchDescriptor<QuestionModel>()).compactMap { $0.toDomain() }
         let cases = [
             ("They are at home", "They're home", "They're not home"),
             ("He cleaned his room", "He cleaned up his bedroom", "He clean up his bedroom"),
             ("They came by train", "They came on the train", "They came on the bus"),
             ("We have to get up early", "We need to get up early", "We need to get up late"),
-            ("He did his best to help", "He did everything he could to help", "He did nothing to help")
+            ("He did his best to help", "He did everything he could to help", "He did nothing to help"),
+            ("Have you ever ridden a horse", "Have you ever been horseback riding", "Have you never been horseback riding"),
+            ("Turn off the light, please", "Please switch the light off", "Please switch the light on"),
+            ("He stopped smoking two years ago", "She gave up smoking two years ago", "She gave up smoking two days ago"),
+            ("If you study hard, you will pass", "If you study hard you'll pass", "If you study hard you'll fail")
         ]
         for (correct, accepted, rejected) in cases {
             let question = try XCTUnwrap(questions.first { $0.correctAnswer == correct })

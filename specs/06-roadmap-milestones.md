@@ -119,8 +119,8 @@ alternatives remain outside the reviewed answer set and must not be presented as
 linguistic errors. Existing attempts, scores, and progress must not be recalculated.
 
 Milestone 4 increments add curated alternatives to preposition and other translations and
-question-specific offline rules for all 16 questions in `A2_ADV-01`, all 16 in `A1-01`, and
-the 18 placement questions (49 distinct questions). Placement now gives immediate feedback, which can influence
+question-specific offline rules for all 464 curriculum questions, including the 18 placement
+questions. Placement now gives immediate feedback, which can influence
 subsequent answers. These explanations do not diagnose every possible response, and the
 remaining curriculum still needs review. Neither
 retrieval nor local LLM inference is connected to the assessment by this increment.
@@ -146,7 +146,7 @@ its remaining verification requirements are documented in `03-rag-architecture.m
 > **P1:** Milestones 3-4 (RAG + on-device LLM)
 > **P2:** Milestone 5 (polish and launch)
 
-Curriculum version 6 adds reviewed alternatives for selected translations. Existing installations reconcile bundled
+Curriculum version 7 adds reviewed alternatives for selected translations. Existing installations reconcile bundled
 content transactionally on launch; attempts and their original scores remain unchanged.
 Historical answers reference question IDs rather than question-text snapshots, so later
 content edits can change the wording displayed with an older attempt.

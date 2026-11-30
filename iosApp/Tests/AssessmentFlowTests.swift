@@ -184,7 +184,7 @@ final class AssessmentFlowTests: XCTestCase {
 
         let success = await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
         XCTAssertEqual(success, "Explicación generada.")
-        XCTAssertEqual(generator.status, .idle)
+        XCTAssertEqual(generator.status, .finished)
         let failure = await generator.generate(request(FakeFeedbackTutor(shouldFail: true)))
         XCTAssertNil(failure)
         XCTAssertEqual(generator.status, .failed)

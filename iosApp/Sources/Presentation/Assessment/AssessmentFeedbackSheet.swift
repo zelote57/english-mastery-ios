@@ -19,7 +19,7 @@ struct AssessmentFeedbackSheet: View {
                         .foregroundStyle(.secondary)
                         .padding()
                 }
-                if request != nil {
+                if generator.status == .finished {
                     Text("AI-generated explanations may contain mistakes.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

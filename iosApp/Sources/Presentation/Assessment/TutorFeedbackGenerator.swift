@@ -7,6 +7,7 @@ final class TutorFeedbackGenerator {
     enum Status: Equatable {
         case idle
         case generating
+        case finished
         case failed
     }
 
@@ -20,7 +21,7 @@ final class TutorFeedbackGenerator {
                 level: request.level, answer: request.answer
             )
             try Task.checkCancellation()
-            status = .idle
+            status = .finished
             return result
         } catch {
             status = error is CancellationError || Task.isCancelled ? .idle : .failed

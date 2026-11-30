@@ -18,18 +18,23 @@ actor LocalTutor: FeedbackTutor {
     enum TutorError: Error {
         case noContext
         case invalidOutput
+        case busy
     }
 
     private let store: TutorModelStore
     private let index = KnowledgeIndex()
     private var indexed = false
     private var model: ModelContainer?
+    private var generating = false
 
     init(store: TutorModelStore) {
         self.store = store
     }
 
     func explain(question: Question, skill: Skill, level: PhaseLevel, answer: String) async throws -> String {
+        guard !generating else { throw TutorError.busy }
+        generating = true
+        defer { generating = false }
         let directory = try await store.installedDirectory()
         if !indexed {
             try await index.index(KnowledgeCorpus.load())

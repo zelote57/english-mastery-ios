@@ -3,7 +3,8 @@
 ## Current status versus target
 The navigation below describes the target flow. Currently `ModelGateView` loads the local
 curriculum without downloading a model, and `TestView` displays and persists a deterministic
-Spanish fallback based on the skill, question, and answer. It does not retrieve RAG context,
+Spanish fallback based on the skill, question, and answer, with specific rules for the 16
+preposition questions. It does not retrieve RAG context,
 run an LLM, or stream generated feedback. Model provisioning and dynamic explanations are
 planned for Milestone 4. A separate diagnostic-only build presents the device benchmark
 screen described in `06-roadmap-milestones.md`, without changing learner progress.

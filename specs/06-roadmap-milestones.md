@@ -128,6 +128,8 @@ inference fails, and must not send learner answers or retrieval queries to a rem
 Model choice, download source, device compatibility, download size, performance criteria and
 licensing must be verified before selecting a runtime or shipping weights. User approval is
 required for any first-time model download.
+The owner chose to start with a smaller, approximately 0.9 GB model budget; a candidate and
+its remaining verification requirements are documented in `03-rag-architecture.md`.
 
 ### 🎯 Milestone 5 — Polish & Release
 - [ ] Animations and micro-interactions

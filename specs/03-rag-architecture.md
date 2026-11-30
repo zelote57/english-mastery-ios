@@ -12,7 +12,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   phase/topic filters and manually selected text evidence: 36/36 top-3 and 33/36 top-1. This is
   a limited substring-based sample, not proof of semantic relevance for all responses.
 - Retrieval is not yet connected to the assessment UI. Wrong answers currently use a
-  deterministic Spanish skill-rule fallback; model download, LLM inference and dynamic
+  deterministic Spanish fallback with question-specific rules for the 16 preposition
+  questions and skill-level rules elsewhere; model download, LLM inference and dynamic
   RAG-generated feedback are Milestone 4 work.
 - Milestone 4 also targets reviewed equivalent answers and question-specific pedagogical fallback
   explanations. New scores remain binary and deterministic; a local LLM supplies explanations,
@@ -59,6 +60,15 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 ### 4. On-Device LLM Generation (planned, Milestone 4)
 - **MLX Swift:** Quantized small models (`Gemma` / `Phi-3-mini`) running locally on Apple Silicon via an `actor`-isolated engine.
 - **MediaPipe LLM Inference:** Cross-platform alternative by Google.
+- For the first experiment, the owner chose the smaller download budget (about 0.9 GB).
+  One candidate is [Qwen2.5 1.5B Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit):
+  its weights are approximately 869 MB, plus auxiliary files and runtime memory. The
+  [base model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) lists Apache 2.0 and
+  Spanish support. The candidate's pedagogical quality, distribution terms, physical-device
+  performance, and complete Swift dependency compatibility still require validation.
+  The current [MLX Swift LM main branch](https://github.com/ml-explore/mlx-swift-lm/blob/main/Package.swift)
+  requires Swift 6.2, whereas the existing CI uses Swift 6.1.2; an older compatible release
+  or a deliberate CI upgrade must be verified before integration.
 - Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
 - **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
 

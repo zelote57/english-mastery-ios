@@ -17,7 +17,8 @@ struct TutorDiagnosticView: View {
                 Text("Después de descargar el modelo, desactiva internet. Mantén la app abierta: iOS puede suspender la prueba en segundo plano.")
                 Toggle("Confirmo que el dispositivo está sin conexión", isOn: $model.offlineConfirmed)
                     .disabled(model.isRunning)
-                Text("La prueba procesa las preguntas en lotes, guarda cada resultado y continúa hasta terminar o pausar. Los escenarios automáticos requieren revisión pedagógica.")
+                Text("Cada lote procesa como máximo 3 preguntas y se detiene. Deja descansar el teléfono y continúa manualmente. Si se calienta, detén la prueba y desconéctalo de la corriente.")
+                Text("Si iOS informa presión térmica alta, se solicitará pausar la inferencia. Esta protección no garantiza evitar todos los cierres o el calentamiento.")
                 if model.isRunning {
                     ProgressView(model.stage.isEmpty ? "Preparando..." : model.stage)
                     Button("Pausar") { model.pause() }
@@ -37,6 +38,9 @@ struct TutorDiagnosticView: View {
                     LabeledContent("Formato aceptado", value: "\(report.results.filter { $0.structuralValidation == "aceptado" }.count)")
                     LabeledContent("Errores o formato rechazado", value: "\(report.results.filter { $0.error != nil }.count)")
                     Text("Un formato aceptado no demuestra que la explicación sea correcta.")
+                    if report.inProgress != nil {
+                        Text("Hay un caso sin completar; se repetirá al continuar. Exporta el informe para conservar sus mediciones.")
+                    }
                     Button("Exportar informe JSON") { export(model.exportReport(), name: "tutor-diagnostic-report") }
                 }
             }
@@ -46,9 +50,11 @@ struct TutorDiagnosticView: View {
                     .disabled(model.suite == nil)
                 Text("La importación prepara el próximo informe; no modifica el informe guardado. Usa únicamente datos sintéticos, no respuestas reales de estudiantes.")
             }
+            if let status = model.statusMessage { Text(status) }
             if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle("Diagnóstico del tutor")
+        .navigationBarBackButtonHidden(model.isRunning)
         .task { await model.prepare() }
         .confirmationDialog("Se reemplazará el informe guardado. Expórtalo primero si deseas conservarlo.", isPresented: $confirmRestart) {
             Button("Reemplazar informe", role: .destructive) { model.run(new: true) }

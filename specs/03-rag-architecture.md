@@ -26,7 +26,9 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 - A separate diagnostic build additionally runs the real local tutor on provisional synthetic
   cases for every curriculum question, saving individual results for later review. The suite,
   corpus identity and raw outputs are exportable; format checks do not prove educational quality.
-  Device validation and linguistic review of the generated cases remain pending.
+  An iPhone run saved 22 results, all rejected by the format validator; the user reported a
+  closure and heating. The cause was not recorded. New three-case manual batches and thermal
+  and memory sampling require physical-device validation, as does linguistic review.
 
 ## Pipeline Components
 

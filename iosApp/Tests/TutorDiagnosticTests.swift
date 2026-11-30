@@ -45,6 +45,9 @@ final class TutorDiagnosticTests: XCTestCase {
         let loaded = try await runner.load()
         let saved = try XCTUnwrap(loaded)
         XCTAssertEqual(saved.results.count, 1)
+        XCTAssertEqual(saved.inProgress?.questionID, suite.cases[1].questionID)
+        XCTAssertGreaterThanOrEqual(saved.inProgress?.sampleCount ?? 0, 1)
+        XCTAssertNotNil(saved.results[0].measurement)
         let resumed = try await runner.runBatch(
             report: saved, limit: 2,
             explain: { _, _, _, _, _, _ in "synthetic output" },
@@ -55,6 +58,61 @@ final class TutorDiagnosticTests: XCTestCase {
         let loadedAgain = try await runner.load()
         let reloaded = try XCTUnwrap(loadedAgain)
         XCTAssertEqual(reloaded.results.count, 3)
+        XCTAssertNil(reloaded.inProgress)
+        let encoded = try JSONEncoder().encode(reloaded)
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var legacyResults = try XCTUnwrap(legacy["results"] as? [[String: Any]])
+        for index in legacyResults.indices { legacyResults[index].removeValue(forKey: "measurement") }
+        legacy["results"] = legacyResults
+        legacy.removeValue(forKey: "inProgress")
+        let oldData = try JSONSerialization.data(withJSONObject: legacy)
+        let decoded = try JSONDecoder().decode(TutorDiagnosticReport.self, from: oldData)
+        XCTAssertEqual(decoded.results.count, 3)
+        XCTAssertNil(decoded.results[0].measurement)
+    }
+
+    func testThermalPressureStopsDiagnostic() {
+        XCTAssertFalse(TutorDiagnosticRunner.shouldPause(for: .nominal))
+        XCTAssertFalse(TutorDiagnosticRunner.shouldPause(for: .fair))
+        XCTAssertTrue(TutorDiagnosticRunner.shouldPause(for: .serious))
+        XCTAssertTrue(TutorDiagnosticRunner.shouldPause(for: .critical))
+    }
+
+    func testBatchCannotExceedThreeCases() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let runner = try TutorDiagnosticRunner(checkpoint: directory.appendingPathComponent("report.json"))
+        let suite = try await runner.defaultSuite()
+        let report = try await runner.start(suite: suite)
+        let completed = try await runner.runBatch(
+            report: report, limit: 10, explain: { _, _, _, _, _, _ in "synthetic output" },
+            progress: { _ in }, updated: { _ in }
+        )
+        XCTAssertEqual(completed.results.count, 3)
+    }
+
+    func testInterruptedCaseMeasurementsCanBeUpdated() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let runner = try TutorDiagnosticRunner(checkpoint: directory.appendingPathComponent("report.json"))
+        let suite = try await runner.defaultSuite()
+        let report = try await runner.start(suite: suite)
+        do {
+            _ = try await runner.runBatch(
+                report: report, limit: 3,
+                explain: { _, _, _, _, _, _ in
+                    try await runner.sampleInFlight()
+                    throw CancellationError()
+                },
+                progress: { _ in }, updated: { _ in }
+            )
+            XCTFail("The interrupted case must not be recorded as completed")
+        } catch is CancellationError {}
+        let loaded = try await runner.load()
+        let saved = try XCTUnwrap(loaded)
+        XCTAssertTrue(saved.results.isEmpty)
+        XCTAssertEqual(saved.inProgress?.questionID, saved.suite.cases[0].questionID)
+        XCTAssertGreaterThanOrEqual(saved.inProgress?.sampleCount ?? 0, 2)
     }
 }
 

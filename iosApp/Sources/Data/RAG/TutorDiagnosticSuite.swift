@@ -32,6 +32,18 @@ struct TutorDiagnosticSeed: Decodable, Sendable {
 }
 
 struct TutorDiagnosticReport: Codable, Sendable {
+    struct Measurement: Codable, Sendable {
+        let questionID: UUID
+        let startedAt: String
+        var sampledAt: String
+        var thermalState: String
+        var highestThermalState: String
+        var residentBytes: UInt64?
+        var maximumResidentBytes: UInt64?
+        var sampleCount: Int
+        let memoryMethod: String
+    }
+
     struct Result: Codable, Sendable {
         let questionID: UUID
         let skill: String
@@ -46,6 +58,7 @@ struct TutorDiagnosticReport: Codable, Sendable {
         let structuralValidation: String
         let error: String?
         let durationMilliseconds: Double
+        let measurement: Measurement?
     }
 
     let schemaVersion: Int
@@ -62,12 +75,14 @@ struct TutorDiagnosticReport: Codable, Sendable {
     let startedAt: String
     let suite: TutorDiagnosticSuite
     var results: [Result]
+    var inProgress: Measurement?
 }
 
 enum TutorDiagnosticError: LocalizedError {
     case missingResource(String)
     case invalidSuite(String)
     case incompatibleCheckpoint
+    case thermalPressure
 
     var errorDescription: String? {
         switch self {
@@ -75,6 +90,8 @@ enum TutorDiagnosticError: LocalizedError {
         case .invalidSuite(let detail): "Escenarios inválidos: \(detail)."
         case .incompatibleCheckpoint:
             "El informe guardado pertenece a otra compilación, currículo o corpus. Expórtalo antes de iniciar uno nuevo."
+        case .thermalPressure:
+            "La prueba se pausó por presión térmica. Cierra la app y deja enfriar el dispositivo antes de continuar."
         }
     }
 }
@@ -207,9 +224,12 @@ actor TutorDiagnosticRunner {
             throw TutorDiagnosticError.invalidSuite("el informe guardado está incompleto o alterado")
         }
         var current = report
-        let end = min(current.results.count + limit, current.suite.cases.count)
+        let end = min(current.results.count + min(limit, 3), current.suite.cases.count)
         for index in current.results.count..<end {
             try Task.checkCancellation()
+            guard !Self.shouldPause(for: ProcessInfo.processInfo.thermalState) else {
+                throw TutorDiagnosticError.thermalPressure
+            }
             let item = current.suite.cases[index]
             guard let question = seed.questions.first(where: { $0.id == item.questionID }),
                   let skill = seed.skills.first(where: { $0.id == question.skillId }),
@@ -219,6 +239,19 @@ actor TutorDiagnosticRunner {
             let domainSkill = Skill(id: skill.id, skillCode: skill.skillCode, topic: skill.topic, phaseId: skill.phaseId)
             let capture = DiagnosticContext()
             let start = ProcessInfo.processInfo.systemUptime
+            let timestamp = ISO8601DateFormatter().string(from: Date())
+            let thermal = Self.thermalName(ProcessInfo.processInfo.thermalState)
+            current.inProgress = .init(
+                questionID: question.id, startedAt: timestamp, sampledAt: timestamp,
+                thermalState: thermal, highestThermalState: thermal,
+                residentBytes: Self.residentBytes(), maximumResidentBytes: nil, sampleCount: 0,
+                memoryMethod: "mach_task_basic_info resident_size; sampled bytes"
+            )
+            try save(current)
+            try sampleInFlight()
+            guard let saved = try load() else { throw TutorDiagnosticError.missingResource("informe guardado") }
+            current = saved
+            await updated(current)
             var output: String?
             var failure: String?
             var validation = "no evaluado"
@@ -236,17 +269,81 @@ actor TutorDiagnosticRunner {
                 failure = error.localizedDescription
             }
             try Task.checkCancellation()
+            let chunks = await capture.chunks
+            try sampleInFlight()
+            let measurement = try load()?.inProgress
+            guard measurement?.questionID == question.id else {
+                throw TutorDiagnosticError.invalidSuite("no se pudo recuperar la medición del caso")
+            }
             current.results.append(.init(
                 questionID: question.id, skill: skill.skillCode, level: phase.level, questionType: question.questionType,
                 prompt: question.prompt,
                 correctAnswer: question.correctAnswer, answer: item.answer, origin: item.origin,
-                context: await capture.chunks, output: output, structuralValidation: validation, error: failure,
-                durationMilliseconds: (ProcessInfo.processInfo.systemUptime - start) * 1_000
+                context: chunks, output: output, structuralValidation: validation, error: failure,
+                durationMilliseconds: (ProcessInfo.processInfo.systemUptime - start) * 1_000,
+                measurement: measurement
             ))
+            current.inProgress = nil
             try save(current)
             await updated(current)
         }
         return current
+    }
+
+    func sampleInFlight() throws {
+        guard var report = try load(), var measurement = report.inProgress else { return }
+        let resident = Self.residentBytes()
+        measurement.sampledAt = ISO8601DateFormatter().string(from: Date())
+        measurement.thermalState = Self.thermalName(ProcessInfo.processInfo.thermalState)
+        if Self.thermalRank(measurement.thermalState) > Self.thermalRank(measurement.highestThermalState) {
+            measurement.highestThermalState = measurement.thermalState
+        }
+        measurement.residentBytes = resident
+        if let resident {
+            measurement.maximumResidentBytes = max(measurement.maximumResidentBytes ?? 0, resident)
+        }
+        measurement.sampleCount += 1
+        report.inProgress = measurement
+        try save(report)
+    }
+
+    nonisolated static func shouldPause(for state: ProcessInfo.ThermalState) -> Bool {
+        switch state {
+        case .nominal, .fair: false
+        case .serious, .critical: true
+        @unknown default: true
+        }
+    }
+
+    private static func thermalName(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: "unknown"
+        }
+
+        private static func thermalRank(_ state: String) -> Int {
+            switch state {
+            case "nominal": 0
+            case "fair": 1
+            case "serious": 2
+            case "critical": 3
+            default: 4
+            }
+        }
+    }
+
+    private static func residentBytes() -> UInt64? {
+        var info = mach_task_basic_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? info.resident_size : nil
     }
 
     private func save(_ report: TutorDiagnosticReport) throws {

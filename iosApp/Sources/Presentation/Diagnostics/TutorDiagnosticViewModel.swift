@@ -8,6 +8,7 @@ final class TutorDiagnosticViewModel {
     let manager = TutorModelManager()
     var offlineConfirmed = false
     var errorMessage: String?
+    private(set) var statusMessage: String?
     private(set) var report: TutorDiagnosticReport?
     private(set) var suite: TutorDiagnosticSuite?
     private(set) var isRunning = false
@@ -45,13 +46,37 @@ final class TutorDiagnosticViewModel {
 
     func run(new: Bool) {
         guard !isRunning, offlineConfirmed, manager.status == .ready, let runner, let suite else { return }
+        guard !TutorDiagnosticRunner.shouldPause(for: ProcessInfo.processInfo.thermalState) else {
+            errorMessage = TutorDiagnosticError.thermalPressure.localizedDescription
+            return
+        }
         isRunning = true
         errorMessage = nil
+        statusMessage = nil
         let tutor = manager.tutor
-        task = Task {
-            defer { isRunning = false; stage = ""; task = nil }
+        let monitor = Task {
             do {
-                var initial: TutorDiagnosticReport
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(2))
+                    let hot = TutorDiagnosticRunner.shouldPause(for: ProcessInfo.processInfo.thermalState)
+                    if hot {
+                        statusMessage = TutorDiagnosticError.thermalPressure.localizedDescription
+                        task?.cancel()
+                    }
+                    try await runner.sampleInFlight()
+                    if hot { return }
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                errorMessage = "No se pudieron guardar las mediciones: \(error.localizedDescription)"
+                task?.cancel()
+            }
+        }
+        task = Task {
+            defer { monitor.cancel(); isRunning = false; stage = ""; task = nil }
+            do {
+                let initial: TutorDiagnosticReport
                 if new {
                     initial = try await runner.start(suite: suite)
                     report = initial
@@ -61,25 +86,32 @@ final class TutorDiagnosticViewModel {
                     initial = try await runner.start(suite: suite)
                     report = initial
                 }
-                while initial.results.count < initial.suite.cases.count {
-                    try Task.checkCancellation()
-                    initial = try await runner.runBatch(
-                        report: initial, limit: 10,
-                        explain: { question, skill, level, answer, progress, retrieved in
-                            try await tutor.explain(
-                                question: question, skill: skill, level: level, answer: answer,
-                                progress: progress, retrieved: retrieved
-                            )
-                        },
-                        progress: { stage in await MainActor.run { self.stage = stage.rawValue } },
-                        updated: { report in await MainActor.run { self.report = report } }
-                    )
-                    report = initial
-                }
+                report = try await runner.runBatch(
+                    report: initial, limit: 3,
+                    explain: { question, skill, level, answer, progress, retrieved in
+                        try await tutor.explain(
+                            question: question, skill: skill, level: level, answer: answer,
+                            progress: progress, retrieved: retrieved
+                        )
+                    },
+                    progress: { stage in await MainActor.run { self.stage = stage.rawValue } },
+                    updated: { report in await MainActor.run { self.report = report } }
+                )
+                statusMessage = "Lote terminado. Deja descansar el teléfono antes de continuar."
             } catch is CancellationError {
-                stage = "Prueba pausada"
+                if statusMessage == nil { statusMessage = "Prueba pausada. El caso interrumpido se repetirá al continuar." }
+                do {
+                    report = try await runner.load()
+                } catch {
+                    errorMessage = "No se pudo recuperar el informe: \(error.localizedDescription)"
+                }
             } catch {
                 errorMessage = error.localizedDescription
+                do {
+                    report = try await runner.load()
+                } catch {
+                    errorMessage = "No se pudo recuperar el informe: \(error.localizedDescription)"
+                }
             }
         }
     }

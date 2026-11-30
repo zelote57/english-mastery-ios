@@ -137,9 +137,23 @@ they do not guarantee factual correctness. Progress updates also require further
 The A1 pronouns source was updated after the earlier retrieval benchmark; its previous result
 does not validate the updated corpus, which requires re-running the benchmark.
 
+On the subsequent iPhone 14 Pro diagnostic run for commit `d9963a`, the retrieval benchmark
+again reported 36/36 top-3 and 33/36 top-1. The separate tutor report contained 22 completed
+cases, all structurally rejected; the owner reported that the app closed around case 20 and
+the phone became hot. Generated outputs included incorrect grammar explanations and repeated
+or truncated-looking text. The report did not record token counts, thermal state, LLM memory,
+or a crash reason, so it cannot establish why the app closed. The 22 cases span only two A1
+skills and cannot establish quality across the curriculum. The retrieval benchmark's sampled
+memory is not a measurement of LLM inference.
+
 The diagnostic build offers model installation in its separate sandbox before inference; the
 standard app's installation is not shared. It runs synthetic cases in foreground batches of up
-to 10, saving after each completed case and allowing continuation after interruption. It includes
+to 3, stopping after each batch for manual continuation and saving after each case. It samples
+resident memory and iOS thermal state while a case is running, records the in-progress case
+before inference, and requests cancellation if thermal state becomes serious or critical.
+Sampling and cancellation are not instantaneous and cannot guarantee avoidance of heat or
+crashes. A new build cannot continue an old build's checkpoint; export the old report before
+starting a new one. Installation with compatible signing must also be verified on device. It includes
 one zero-point case per curriculum question; existing benchmark cases and distractors are used
 where available, and other cases are automatically generated spelling or word-order variants.
 All generated cases remain provisional and need linguistic review; grading zero does not prove
@@ -151,7 +165,9 @@ device, model revision, and hashes of the curriculum, actual indexed corpus file
 The bundled cases are synthetic; imported cases also appear in reports and must not contain
 real learner responses or sensitive data. Reports are never uploaded automatically. Structural acceptance
 does not establish linguistic or pedagogical quality. The foreground download is not resumable,
-and both download progress and the entire new workflow still require physical-device testing.
+and both download progress and the new safety and measurement workflow require physical-device
+testing. No generated explanation should be accepted as pedagogically correct solely because
+its structure passes validation.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

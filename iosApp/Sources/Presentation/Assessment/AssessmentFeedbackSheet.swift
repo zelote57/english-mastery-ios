@@ -10,17 +10,20 @@ struct AssessmentFeedbackSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if generator.status == .generating {
-                    ProgressView("Preparing AI feedback on your device...")
+                if case .generating(let stage) = generator.status {
+                    ProgressView(stage.rawValue + "…")
                         .padding()
-                } else if generator.status == .failed {
-                    Text("AI feedback is unavailable. Showing standard feedback.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding()
+                } else if case .failed(let reason) = generator.status {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("No se pudo generar la explicación con IA. Se muestra la explicación disponible.")
+                        Text(reason).textSelection(.enabled)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding()
                 }
                 if generator.status == .finished {
-                    Text("AI-generated explanations may contain mistakes.")
+                    Text("La explicación generada por IA puede contener errores.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)

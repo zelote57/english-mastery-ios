@@ -12,7 +12,7 @@ equivalent answers. An answer not in the accepted set must not be labelled lingu
 wrong without evidence.
 
 ## Strict Language Separation Rule
-- **App UI & Assessments (English):** All SwiftUI navigation titles, labels, status badges, buttons (`"Start from Scratch"`, `"Take Placement Test"`, `"Start Test"`, `"Continue"`, `"Practice Missed Questions"`, `"Retry Test"`, `"Back to Home"`, `"Next Skill"`), and test prompts MUST be in **English**.
+- **App UI & Assessments (English):** SwiftUI navigation titles, labels, status badges, buttons (`"Start from Scratch"`, `"Take Placement Test"`, `"Start Test"`, `"Continue"`, `"Practice Missed Questions"`, `"Retry Test"`, `"Back to Home"`, `"Next Skill"`), and test prompts are in **English**, except tutor setup and tutor status/error messages, which are in Spanish.
 - **Pedagogical Error Feedback (Spanish):** All RAG-generated and deterministic fallback explanations shown in the `TestView` error sheet and expanded inside `FeedbackView` MUST be in **Spanish** (with English example sentences).
 
 ## Navigation Map
@@ -67,7 +67,9 @@ App Launch
 
 ### 1. `ModelGateView`
 - Checks for a previously installed model and offers an optional, explicitly initiated download
-  of approximately 0.9 GB, with a cancel action and indeterminate download/verification state.
+  of approximately 0.9 GB, with percentage progress, an indeterminate verification state, and
+  cancellation. The foreground download is not resumable and may be interrupted if iOS suspends
+  the app; the learner is advised to keep it open.
 - The learner can continue without it or retry later from Home; loading the curriculum remains
   independent of model availability.
 

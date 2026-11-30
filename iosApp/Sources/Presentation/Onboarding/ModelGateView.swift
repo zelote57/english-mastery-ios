@@ -6,7 +6,7 @@ struct ModelGateView: View {
 
     var body: some View {
         if checkingModel {
-            ProgressView("Checking offline AI tutor...")
+            ProgressView("Comprobando el tutor de IA sin conexión...")
                 .task {
                     await coordinator.tutorModel.refresh()
                     if coordinator.tutorModel.status == .ready {

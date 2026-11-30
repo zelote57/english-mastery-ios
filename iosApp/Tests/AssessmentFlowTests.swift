@@ -187,7 +187,7 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertEqual(generator.status, .finished)
         let failure = await generator.generate(request(FakeFeedbackTutor(shouldFail: true)))
         XCTAssertNil(failure)
-        XCTAssertEqual(generator.status, .failed)
+        XCTAssertEqual(generator.status, .failed("Cargando el modelo de IA: error MLX (7)."))
         let cancelled = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
@@ -292,11 +292,13 @@ final class AssessmentFlowTests: XCTestCase {
 }
 
 private struct FakeFeedbackTutor: FeedbackTutor {
-    enum Failure: Error { case expected }
     let shouldFail: Bool
 
-    func explain(question: Question, skill: Skill, level: PhaseLevel, answer: String) async throws -> String {
-        if shouldFail { throw Failure.expected }
+    func explain(
+        question: Question, skill: Skill, level: PhaseLevel, answer: String,
+        progress: @Sendable (TutorStage) async -> Void
+    ) async throws -> String {
+        if shouldFail { throw LocalTutor.TutorError.failed(.loading, "MLX", 7) }
         return "Explicación generada."
     }
 }

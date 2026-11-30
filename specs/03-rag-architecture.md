@@ -71,9 +71,12 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   The project pins MLX Swift LM 2.29.3. The model revision is pinned and its downloaded files
   are checked against expected sizes and digests before installation in app-private storage.
   Download is optional and requires the learner's explicit action; it can also be started
-  later from Home. It is not bundled in the IPA.
+  later from Home. It is not bundled in the IPA. Download progress is displayed, but the
+  transfer is not a persistent background session and cannot resume after interruption.
 - Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
 - **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
+- The feedback sheet reports the current inference stage and a diagnostic error on failure;
+  neither status nor an error identifies the cause of the reported device failure until tested.
 
 ## Query Flow (Immediate Interruption on Wrong Answer)
 1. User submits an incorrect (`0.0` pt) answer in `TestView` → test progression pauses immediately.

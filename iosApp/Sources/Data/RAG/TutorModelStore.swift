@@ -25,10 +25,10 @@ actor TutorModelStore {
 
         var errorDescription: String? {
             switch self {
-            case .invalidResponse(let name): "The server could not provide \(name)."
-            case .invalidFile(let name): "The downloaded file \(name) failed verification."
-            case .notInstalled: "The AI tutor model is not installed."
-            case .installationInProgress: "An AI tutor download is already in progress."
+            case .invalidResponse(let name): "El servidor no pudo entregar \(name)."
+            case .invalidFile(let name): "El archivo \(name) no pasó la verificación."
+            case .notInstalled: "El modelo del tutor de IA no está instalado."
+            case .installationInProgress: "Ya hay una descarga del tutor en curso."
             }
         }
     }
@@ -56,7 +56,7 @@ actor TutorModelStore {
         return directory
     }
 
-    func install() async throws {
+    func install(progress: @escaping @Sendable (Double?) -> Void) async throws {
         guard !installing else { throw StoreError.installationInProgress }
         installing = true
         defer { installing = false }
@@ -69,23 +69,34 @@ actor TutorModelStore {
         let staging = root.appendingPathComponent("download-\(UUID().uuidString)", isDirectory: true)
         try manager.createDirectory(at: staging, withIntermediateDirectories: false)
         do {
+            let total = Self.files.reduce(Int64(0)) { $0 + $1.size }
+            var completed: Int64 = 0
             for file in Self.files {
                 try Task.checkCancellation()
                 let source = URL(string: "https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit/resolve/\(Self.revision)/\(file.name)")!
-                let (temporary, response) = try await URLSession.shared.download(from: source)
+                let offset = completed
+                let delegate = TutorDownloadProgress { written in
+                    progress(Double(min(offset + written, total)) / Double(total))
+                }
+                let (temporary, response) = try await URLSession.shared.download(from: source, delegate: delegate)
                 guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
                     throw StoreError.invalidResponse(file.name)
                 }
                 let destination = staging.appendingPathComponent(file.name)
                 try manager.moveItem(at: temporary, to: destination)
+                progress(nil)
                 try Self.verify(file, at: destination)
+                completed += file.size
+                progress(Double(completed) / Double(total))
             }
+
             try Task.checkCancellation()
             try Data(Self.revision.utf8).write(to: staging.appendingPathComponent("verified"), options: .atomic)
             let final = root.appendingPathComponent(Self.revision, isDirectory: true)
             if manager.fileExists(atPath: final.path) {
                 try manager.removeItem(at: final)
             }
+
             try manager.moveItem(at: staging, to: final)
         } catch {
             try manager.removeItem(at: staging)
@@ -114,4 +125,21 @@ actor TutorModelStore {
             : sha1.finalize().map { String(format: "%02x", $0) }.joined()
         guard digest == file.digest else { throw StoreError.invalidFile(file.name) }
     }
+}
+
+private final class TutorDownloadProgress: NSObject, URLSessionDownloadDelegate, Sendable {
+    private let update: @Sendable (Int64) -> Void
+
+    init(update: @escaping @Sendable (Int64) -> Void) {
+        self.update = update
+    }
+
+    func urlSession(
+        _ session: URLSession, downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+    ) {
+        update(totalBytesWritten)
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
 }

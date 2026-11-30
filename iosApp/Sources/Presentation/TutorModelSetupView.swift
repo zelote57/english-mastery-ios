@@ -3,23 +3,28 @@ import SwiftUI
 struct TutorModelSetupView: View {
     let manager: TutorModelManager
     let onContinue: () -> Void
-    @State private var downloadTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "brain.head.profile").font(.largeTitle)
-            Text("Offline AI Tutor").font(.title2.bold())
-            Text("Optional download: Qwen2.5 1.5B from Hugging Face, approximately 0.9 GB. After installation, explanations run on your device without internet. Standard feedback remains available without the model.")
+            Text("Tutor de IA sin conexión").font(.title2.bold())
+            Text("Descarga opcional: Qwen2.5 1.5B de Hugging Face, aproximadamente 0,9 GB. Una vez instalado, genera explicaciones en tu dispositivo sin internet. También puedes usar la app sin el modelo.")
                 .multilineTextAlignment(.center)
             switch manager.status {
             case .checking:
-                ProgressView("Checking model...")
-            case .downloading:
-                ProgressView("Downloading and verifying the model...")
-                Button("Cancel Download") { downloadTask?.cancel() }
+                ProgressView("Comprobando el modelo...")
+            case .downloading(let progress):
+                ProgressView("Descargando el modelo: \(Int(progress * 100)) %", value: progress)
+                Text("Mantén la app abierta. Si iOS interrumpe la descarga, tendrás que iniciarla de nuevo.")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                Button("Cancelar descarga") { manager.cancelDownload() }
+            case .verifying:
+                ProgressView("Verificando los archivos descargados...")
+                Button("Cancelar descarga") { manager.cancelDownload() }
             case .ready:
-                Label("AI tutor installed", systemImage: "checkmark.circle")
-                Button("Continue", action: onContinue).buttonStyle(.borderedProminent)
+                Label("Tutor de IA instalado", systemImage: "checkmark.circle")
+                Button("Continuar", action: onContinue).buttonStyle(.borderedProminent)
             case .notInstalled:
                 downloadButtons
             case .failed(let message):
@@ -30,16 +35,15 @@ struct TutorModelSetupView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await manager.refresh() }
-        .onDisappear { downloadTask?.cancel() }
     }
 
     private var downloadButtons: some View {
         VStack(spacing: 12) {
-            Button("Download AI Tutor") {
-                downloadTask = Task { await manager.download() }
+            Button("Descargar tutor de IA") {
+                manager.startDownload()
             }
             .buttonStyle(.borderedProminent)
-            Button("Continue Without AI", action: onContinue)
+            Button("Continuar sin IA", action: onContinue)
         }
     }
 }

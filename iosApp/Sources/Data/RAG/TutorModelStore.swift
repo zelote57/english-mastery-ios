@@ -105,7 +105,8 @@ actor TutorModelStore {
                     if let fraction { progress(fraction) }
                 }
                 completed += file.size
-                if let fraction = throttleLock.withLock({ $0.nextFraction(forWrittenBytes: completed) }) {
+                let totalCompleted = completed
+                if let fraction = throttleLock.withLock({ $0.nextFraction(forWrittenBytes: totalCompleted) }) {
                     progress(fraction)
                 }
                 if file.isWeight {

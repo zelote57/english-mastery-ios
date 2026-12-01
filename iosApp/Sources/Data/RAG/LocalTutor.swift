@@ -143,7 +143,9 @@ actor LocalTutor: FeedbackTutor {
                 DiagnosticLog.shared.record("tutor:loading:begin", includeTelemetry: true)
                 #endif
                 GPU.set(cacheLimit: Self.gpuCacheLimitBytes)
-                model = try await LLMModelFactory.shared.loadContainer(configuration: .init(directory: directory))
+                model = try await withError {
+                    try await LLMModelFactory.shared.loadContainer(configuration: .init(directory: directory))
+                }
                 GPU.clearCache()
                 #if RAG_DIAGNOSTICS
                 let loadedSnap = GPU.snapshot()
@@ -181,17 +183,53 @@ actor LocalTutor: FeedbackTutor {
             DiagnosticLog.shared.record("tutor:generating:begin promptChars=\(instructions.count + prompt.count)", includeTelemetry: true)
             #endif
             defer { GPU.clearCache() }
-            let result = try await model.perform { context in
-                let input = try await context.processor.prepare(input: UserInput(chat: [
-                    .system(instructions), .user(prompt)
-                ]))
-                let result = try MLXLMCommon.generate(
-                    input: input,
-                    parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 128),
-                    context: context,
-                    didGenerate: { (_: [Int]) in Task.isCancelled ? .stop : .more }
-                )
-                return (text: result.output, reachedTokenLimit: result.tokens.count >= 300)
+            let result = try await withError {
+                try await model.perform { context in
+                    let input = try await context.processor.prepare(input: UserInput(chat: [
+                        .system(instructions), .user(prompt)
+                    ]))
+                    #if RAG_DIAGNOSTICS
+                    DiagnosticLog.shared.record(
+                        "tutor:prepare:end promptTokens=\(input.text.tokens.size)",
+                        includeTelemetry: true
+                    )
+                    #endif
+                    let stream = try MLXLMCommon.generate(
+                        input: input,
+                        parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 128),
+                        context: context
+                    )
+                    #if RAG_DIAGNOSTICS
+                    DiagnosticLog.shared.record("tutor:stream:begin", includeTelemetry: true)
+                    #endif
+                    var output = ""
+                    var tokenCount = 0
+                    var sawFirstChunk = false
+                    for await generation in stream {
+                        if Task.isCancelled { break }
+                        switch generation {
+                        case .chunk(let piece):
+                            output += piece
+                            if !sawFirstChunk {
+                                sawFirstChunk = true
+                                #if RAG_DIAGNOSTICS
+                                DiagnosticLog.shared.record("tutor:firstChunk", includeTelemetry: true)
+                                #endif
+                            }
+                        case .info(let info):
+                            tokenCount = info.generationTokenCount
+                            #if RAG_DIAGNOSTICS
+                            DiagnosticLog.shared.record(
+                                "tutor:stream:info promptTokens=\(info.promptTokenCount) genTokens=\(info.generationTokenCount)",
+                                includeTelemetry: true
+                            )
+                            #endif
+                        case .toolCall:
+                            break
+                        }
+                    }
+                    return (text: output, reachedTokenLimit: tokenCount >= 300)
+                }
             }
             #if RAG_DIAGNOSTICS
             let genSnap = GPU.snapshot()
@@ -207,6 +245,12 @@ actor LocalTutor: FeedbackTutor {
                 throw TutorError.invalidOutput(result.text, reason)
             }
             return result.text
+        } catch MLXError.caught(let message) {
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("tutor:mlxError stage=\(stage.rawValue) msg=\(message)", includeTelemetry: true)
+            #endif
+            if Task.isCancelled { throw CancellationError() }
+            throw TutorError.failed(stage, "MLX: \(message)", -1)
         } catch {
             #if RAG_DIAGNOSTICS
             DiagnosticLog.shared.record("tutor:error stage=\(stage.rawValue) err=\(error)", includeTelemetry: true)

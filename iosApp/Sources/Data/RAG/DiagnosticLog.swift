@@ -7,32 +7,52 @@ import os
 final class DiagnosticLog: @unchecked Sendable {
     static let shared = DiagnosticLog()
 
+    private static let pathLock = NSLock()
+    private nonisolated(unsafe) static var crashLogPath: UnsafeMutablePointer<CChar>?
+
+    let fileURL: URL
     private let maxBytes = 256 * 1024
-    private let fileURL: URL
     private let lock = NSLock()
     private let formatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
     }()
-    private var installedExceptionHandler = false
+    private var handlersInstalled = false
 
     init(fileURL: URL? = nil) {
         self.fileURL = fileURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("tutor-diagnostic.log")
+            .appendingPathComponent("tutor-diagnostic-log.txt")
     }
 
-    func installExceptionHandler() {
+    func installCrashHandlers() {
         lock.lock()
-        let shouldInstall = !installedExceptionHandler
-        installedExceptionHandler = true
+        let shouldInstall = !handlersInstalled
+        handlersInstalled = true
         lock.unlock()
         guard shouldInstall else { return }
+
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        Self.pathLock.lock()
+        if let previous = Self.crashLogPath {
+            free(previous)
+        }
+        Self.crashLogPath = strdup(fileURL.path)
+        Self.pathLock.unlock()
+
         NSSetUncaughtExceptionHandler { exception in
             DiagnosticLog.shared.record(
                 "UNCAUGHT_NS_EXCEPTION name=\(exception.name.rawValue) reason=\(exception.reason ?? "nil")",
                 includeTelemetry: true
             )
+        }
+
+        for sig in [SIGABRT, SIGILL, SIGSEGV, SIGBUS, SIGTRAP] {
+            var action = sigaction()
+            action.__sigaction_u.__sa_handler = diagnosticSignalHandler
+            sigemptyset(&action.sa_mask)
+            action.sa_flags = SA_RESETHAND
+            sigaction(sig, &action, nil)
         }
     }
 
@@ -73,7 +93,7 @@ final class DiagnosticLog: @unchecked Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    func tail(lines limit: Int = 30) -> String {
+    func tail(lines limit: Int = 40) -> String {
         let content = readText()
         guard !content.isEmpty else { return "" }
         let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
@@ -84,6 +104,27 @@ final class DiagnosticLog: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    fileprivate static func writeSignalSync(_ signalCode: Int32) {
+        guard let path = crashLogPath else { return }
+        let fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
+        guard fd >= 0 else { return }
+        let text: StaticString = switch signalCode {
+        case SIGABRT: "\n[CRASH_SIGNAL] SIGABRT\n"
+        case SIGILL: "\n[CRASH_SIGNAL] SIGILL\n"
+        case SIGSEGV: "\n[CRASH_SIGNAL] SIGSEGV\n"
+        case SIGBUS: "\n[CRASH_SIGNAL] SIGBUS\n"
+        case SIGTRAP: "\n[CRASH_SIGNAL] SIGTRAP\n"
+        default: "\n[CRASH_SIGNAL] UNKNOWN\n"
+        }
+        text.withUTF8Buffer { buffer in
+            if let base = buffer.baseAddress {
+                _ = write(fd, base, buffer.count)
+            }
+        }
+        fsync(fd)
+        close(fd)
     }
 
     static func deviceTelemetry() -> String {
@@ -153,5 +194,10 @@ final class DiagnosticLog: @unchecked Sendable {
         @unknown default: "unknown"
         }
     }
+}
+
+private func diagnosticSignalHandler(_ signalCode: Int32) {
+    DiagnosticLog.writeSignalSync(signalCode)
+    raise(signalCode)
 }
 #endif

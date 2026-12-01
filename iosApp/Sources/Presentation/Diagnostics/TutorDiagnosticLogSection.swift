@@ -1,17 +1,21 @@
 #if RAG_DIAGNOSTICS
 import SwiftUI
-import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct TutorDiagnosticLogSection: View {
     let model: TutorDiagnosticViewModel
-    @State private var logDocument: TutorDiagnosticTextDocument?
-    @State private var showingLogExporter = false
+    @State private var copied = false
 
     var body: some View {
         Section("Registro de ejecución (Logs)") {
-            Button("Exportar log (.txt)") {
-                logDocument = TutorDiagnosticTextDocument(data: model.exportLogData())
-                showingLogExporter = true
+            ShareLink("Compartir / Guardar log (.txt)", item: model.logFileURL)
+            Button(copied ? "Log copiado al portapapeles" : "Copiar log completo") {
+                #if canImport(UIKit)
+                UIPasteboard.general.string = model.fullLogText()
+                copied = true
+                #endif
             }
             DisclosureGroup("Ver últimos registros") {
                 if model.logTail.isEmpty {
@@ -25,32 +29,10 @@ struct TutorDiagnosticLogSection: View {
             }
             Button("Limpiar log", role: .destructive) {
                 model.clearLog()
+                copied = false
             }
             .disabled(model.isRunning)
         }
-        .fileExporter(
-            isPresented: $showingLogExporter,
-            document: logDocument,
-            contentType: .plainText,
-            defaultFilename: "tutor-diagnostic-log"
-        ) { result in
-            if case .failure(let error) = result {
-                model.errorMessage = error.localizedDescription
-            }
-        }
-    }
-}
-
-private struct TutorDiagnosticTextDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.plainText] }
-    let data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
-        self.data = data
-    }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
     }
 }
 #endif

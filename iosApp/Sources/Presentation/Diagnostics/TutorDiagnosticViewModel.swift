@@ -18,7 +18,7 @@ final class TutorDiagnosticViewModel {
     private var task: Task<Void, Never>?
 
     func prepare() async {
-        DiagnosticLog.shared.installExceptionHandler()
+        DiagnosticLog.shared.installCrashHandlers()
         DiagnosticLog.shared.record("diagnosticView:prepare:begin", includeTelemetry: true)
         await manager.refresh()
         do {
@@ -194,14 +194,18 @@ final class TutorDiagnosticViewModel {
         return encode(suite)
     }
 
-    func exportLogData() -> Data {
+    var logFileURL: URL {
+        DiagnosticLog.shared.fileURL
+    }
+
+    func fullLogText() -> String {
         refreshLog()
         let content = DiagnosticLog.shared.readText()
-        return Data((content.isEmpty ? "No hay registros todavía." : content).utf8)
+        return content.isEmpty ? "No hay registros todavía." : content
     }
 
     func refreshLog() {
-        logTail = DiagnosticLog.shared.tail(lines: 30)
+        logTail = DiagnosticLog.shared.tail(lines: 40)
     }
 
     func clearLog() {

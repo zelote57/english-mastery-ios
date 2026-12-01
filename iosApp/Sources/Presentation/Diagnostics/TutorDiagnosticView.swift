@@ -52,6 +52,7 @@ struct TutorDiagnosticView: View {
                     .disabled(model.suite == nil)
                 Text("La importación prepara el próximo informe; no modifica el informe guardado. Usa únicamente datos sintéticos, no respuestas reales de estudiantes.")
             }
+            TutorDiagnosticLogSection(model: model)
             if let status = model.statusMessage { Text(status) }
             if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
         }

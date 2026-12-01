@@ -13,19 +13,27 @@ final class TutorDiagnosticViewModel {
     private(set) var suite: TutorDiagnosticSuite?
     private(set) var isRunning = false
     private(set) var stage = ""
+    private(set) var logTail = ""
     private var runner: TutorDiagnosticRunner?
     private var task: Task<Void, Never>?
 
     func prepare() async {
+        DiagnosticLog.shared.installExceptionHandler()
+        DiagnosticLog.shared.record("diagnosticView:prepare:begin", includeTelemetry: true)
         await manager.refresh()
         do {
             let runner = try TutorDiagnosticRunner()
             self.runner = runner
             report = try await runner.load()
             suite = try await runner.defaultSuite()
+            DiagnosticLog.shared.record(
+                "diagnosticView:prepare:ready modelStatus=\(manager.status) cases=\(suite?.cases.count ?? 0) completed=\(report?.results.count ?? 0)"
+            )
         } catch {
             errorMessage = error.localizedDescription
+            DiagnosticLog.shared.record("diagnosticView:prepare:error \(error)")
         }
+        refreshLog()
     }
 
     func importSuite(_ url: URL) async {
@@ -45,13 +53,27 @@ final class TutorDiagnosticViewModel {
     }
 
     func run(new: Bool) {
-        guard !isRunning, offlineConfirmed, manager.status == .ready, let runner, let suite else { return }
+        guard !isRunning, offlineConfirmed, manager.status == .ready, let runner, let suite else {
+            DiagnosticLog.shared.record(
+                "diagnosticView:run:ignored running=\(isRunning) offline=\(offlineConfirmed) status=\(manager.status)"
+            )
+            refreshLog()
+            return
+        }
         isRunning = true
         errorMessage = nil
         statusMessage = nil
+        DiagnosticLog.shared.record("diagnosticView:run:begin new=\(new)", includeTelemetry: true)
+        refreshLog()
         let tutor = manager.tutor
         task = Task {
-            defer { isRunning = false; stage = ""; task = nil }
+            defer {
+                isRunning = false
+                stage = ""
+                task = nil
+                DiagnosticLog.shared.record("diagnosticView:run:finished", includeTelemetry: true)
+                refreshLog()
+            }
             do {
                 var initial: TutorDiagnosticReport
                 if new {
@@ -70,6 +92,7 @@ final class TutorDiagnosticViewModel {
                         initial = try await runBatch(initial, runner: runner, tutor: tutor)
                         report = initial
                     } catch TutorDiagnosticError.thermalPressure {
+                        DiagnosticLog.shared.record("diagnosticView:thermalPause", includeTelemetry: true)
                         guard let saved = try await runner.load() else {
                             throw TutorDiagnosticError.missingResource("informe guardado")
                         }
@@ -80,6 +103,7 @@ final class TutorDiagnosticViewModel {
                 }
                 statusMessage = "Prueba terminada. Exporta el informe para revisar los resultados."
             } catch is CancellationError {
+                DiagnosticLog.shared.record("diagnosticView:run:cancelled", includeTelemetry: true)
                 if statusMessage == nil { statusMessage = "Prueba pausada. El caso interrumpido se repetirá al continuar." }
                 do {
                     report = try await runner.load()
@@ -87,6 +111,7 @@ final class TutorDiagnosticViewModel {
                     errorMessage = "No se pudo recuperar el informe: \(error.localizedDescription)"
                 }
             } catch {
+                DiagnosticLog.shared.record("diagnosticView:run:error \(error)", includeTelemetry: true)
                 errorMessage = error.localizedDescription
                 do {
                     report = try await runner.load()
@@ -167,6 +192,21 @@ final class TutorDiagnosticViewModel {
     func exportSuite() -> Data? {
         guard let suite else { return nil }
         return encode(suite)
+    }
+
+    func exportLogData() -> Data {
+        refreshLog()
+        let content = DiagnosticLog.shared.readText()
+        return Data((content.isEmpty ? "No hay registros todavía." : content).utf8)
+    }
+
+    func refreshLog() {
+        logTail = DiagnosticLog.shared.tail(lines: 30)
+    }
+
+    func clearLog() {
+        DiagnosticLog.shared.clear()
+        refreshLog()
     }
 
     private func encode<T: Encodable>(_ value: T) -> Data? {

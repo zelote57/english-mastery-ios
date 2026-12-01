@@ -140,6 +140,21 @@ final class TutorDiagnosticTests: XCTestCase {
         XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 6_000_000_000, hasCompatibleMetalDevice: false))
         XCTAssertNil(LocalTutor.deviceSupportError(physicalMemory: 4_000_000_000, hasCompatibleMetalDevice: true))
     }
+
+    func testDiagnosticLogRecordsReadsTailsAndClears() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let log = DiagnosticLog(fileURL: directory.appendingPathComponent("test.log"))
+        log.record("first-event")
+        log.record("second-event", includeTelemetry: true)
+        let full = log.readText()
+        XCTAssertTrue(full.contains("first-event"))
+        XCTAssertTrue(full.contains("second-event"))
+        XCTAssertTrue(full.contains("ramMB="))
+        XCTAssertTrue(log.tail(lines: 1).contains("second-event"))
+        log.clear()
+        XCTAssertEqual(log.readText(), "")
+    }
 }
 
 private actor DiagnosticFake {

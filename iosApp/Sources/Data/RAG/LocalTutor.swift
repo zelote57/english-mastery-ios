@@ -29,7 +29,7 @@ struct TutorFeedbackRequest: Sendable {
 }
 
 actor LocalTutor: FeedbackTutor {
-    private static let gpuCacheLimitBytes = 20 * 1024 * 1024
+    private static let gpuCacheLimitBytes = 4 * 1024 * 1024
     static let minimumPhysicalMemoryBytes: UInt64 = 3_500_000_000
 
     enum TutorError: LocalizedError {
@@ -105,28 +105,53 @@ actor LocalTutor: FeedbackTutor {
         var stage = TutorStage.checking
         do {
             await progress(stage)
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("tutor:checking question=\(question.id)", includeTelemetry: true)
+            #endif
             if let reason = Self.deviceSupportError() {
+                #if RAG_DIAGNOSTICS
+                DiagnosticLog.shared.record("tutor:unsupportedDevice \(reason)", includeTelemetry: true)
+                #endif
                 throw TutorError.unsupportedDevice(reason)
             }
             let directory = try await store.installedDirectory()
             if !indexed {
                 stage = .indexing
                 await progress(stage)
+                #if RAG_DIAGNOSTICS
+                DiagnosticLog.shared.record("tutor:indexing:begin", includeTelemetry: true)
+                #endif
                 try await index.index(KnowledgeCorpus.load())
                 indexed = true
+                #if RAG_DIAGNOSTICS
+                DiagnosticLog.shared.record("tutor:indexing:end", includeTelemetry: true)
+                #endif
             }
             stage = .searching
             await progress(stage)
             let query = "Grammar rule for \(skill.topic) and error: \(answer) instead of \(question.correctAnswer)"
             let chunks = try await index.search(query, level: level, topic: skill.topic)
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("tutor:searching:end chunks=\(chunks.count)")
+            #endif
             guard !chunks.isEmpty else { throw TutorError.noContext }
             await retrieved(chunks)
             if model == nil {
                 stage = .loading
                 await progress(stage)
+                #if RAG_DIAGNOSTICS
+                DiagnosticLog.shared.record("tutor:loading:begin", includeTelemetry: true)
+                #endif
                 GPU.set(cacheLimit: Self.gpuCacheLimitBytes)
                 model = try await LLMModelFactory.shared.loadContainer(configuration: .init(directory: directory))
                 GPU.clearCache()
+                #if RAG_DIAGNOSTICS
+                let loadedSnap = GPU.snapshot()
+                DiagnosticLog.shared.record(
+                    "tutor:loading:end gpuActiveMB=\(loadedSnap.activeMemory / (1024 * 1024)) gpuCacheMB=\(loadedSnap.cacheMemory / (1024 * 1024)) gpuPeakMB=\(loadedSnap.peakMemory / (1024 * 1024))",
+                    includeTelemetry: true
+                )
+                #endif
             }
             guard let model else { throw TutorError.modelUnavailable }
             let context = chunks.map(\.content).joined(separator: "\n\n")
@@ -152,6 +177,9 @@ actor LocalTutor: FeedbackTutor {
             """
             stage = .generating
             await progress(stage)
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("tutor:generating:begin promptChars=\(instructions.count + prompt.count)", includeTelemetry: true)
+            #endif
             defer { GPU.clearCache() }
             let result = try await model.perform { context in
                 let input = try await context.processor.prepare(input: UserInput(chat: [
@@ -159,12 +187,19 @@ actor LocalTutor: FeedbackTutor {
                 ]))
                 let result = try MLXLMCommon.generate(
                     input: input,
-                    parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 256),
+                    parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 128),
                     context: context,
                     didGenerate: { (_: [Int]) in Task.isCancelled ? .stop : .more }
                 )
                 return (text: result.output, reachedTokenLimit: result.tokens.count >= 300)
             }
+            #if RAG_DIAGNOSTICS
+            let genSnap = GPU.snapshot()
+            DiagnosticLog.shared.record(
+                "tutor:generating:end outChars=\(result.text.count) limit=\(result.reachedTokenLimit) gpuActiveMB=\(genSnap.activeMemory / (1024 * 1024)) gpuPeakMB=\(genSnap.peakMemory / (1024 * 1024))",
+                includeTelemetry: true
+            )
+            #endif
             try Task.checkCancellation()
             stage = .validating
             await progress(stage)
@@ -173,6 +208,9 @@ actor LocalTutor: FeedbackTutor {
             }
             return result.text
         } catch {
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("tutor:error stage=\(stage.rawValue) err=\(error)", includeTelemetry: true)
+            #endif
             if error is CancellationError || Task.isCancelled { throw CancellationError() }
             if let error = error as? TutorError { throw error }
             let failure = error as NSError

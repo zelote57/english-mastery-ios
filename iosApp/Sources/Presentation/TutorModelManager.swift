@@ -39,11 +39,17 @@ final class TutorModelManager {
 
     func startDownload() {
         guard downloadTask == nil else { return }
+        #if RAG_DIAGNOSTICS
+        DiagnosticLog.shared.record("model:download:start", includeTelemetry: true)
+        #endif
         status = .downloading(0)
         downloadTask = Task { await download() }
     }
 
     func cancelDownload() {
+        #if RAG_DIAGNOSTICS
+        DiagnosticLog.shared.record("model:download:cancelRequested")
+        #endif
         downloadTask?.cancel()
     }
 
@@ -68,9 +74,16 @@ final class TutorModelManager {
                     }
                 }
             }
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("model:download:ready", includeTelemetry: true)
+            #endif
             status = .ready
         } catch {
-            status = error is CancellationError || Task.isCancelled
+            let cancelled = error is CancellationError || Task.isCancelled
+            #if RAG_DIAGNOSTICS
+            DiagnosticLog.shared.record("model:download:ended cancelled=\(cancelled) err=\(error)")
+            #endif
+            status = cancelled
                 ? .notInstalled : .failed(Self.downloadError(error))
         }
     }

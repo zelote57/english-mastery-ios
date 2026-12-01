@@ -45,6 +45,7 @@ struct TutorDiagnosticReport: Codable, Sendable {
         let questionID: UUID
         let startedAt: String
         var sampledAt: String
+        var stage: String?
         var thermalState: String
         var highestThermalState: String
         var residentBytes: UInt64?
@@ -75,6 +76,7 @@ struct TutorDiagnosticReport: Codable, Sendable {
     let appVersion: String
     let deviceModel: String
     let osVersion: String
+    let physicalMemoryBytes: UInt64?
     let modelRevision: String
     let curriculumVersion: Int
     let curriculumSHA256: String
@@ -216,7 +218,9 @@ actor TutorDiagnosticRunner {
         }
         let report = TutorDiagnosticReport(
             schemaVersion: 1, commit: commit, appVersion: appVersion, deviceModel: device,
-            osVersion: ProcessInfo.processInfo.operatingSystemVersionString, modelRevision: TutorModelStore.revision,
+            osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
+            modelRevision: TutorModelStore.revision,
             curriculumVersion: seed.version, curriculumSHA256: curriculumHash, corpusSHA256: corpusHash,
             suiteSHA256: Self.hash(try encoder.encode(suite)), offlineConfirmedByUser: true,
             startedAt: ISO8601DateFormatter().string(from: Date()), suite: suite, results: []
@@ -265,6 +269,7 @@ actor TutorDiagnosticRunner {
             let thermal = Self.thermalName(ProcessInfo.processInfo.thermalState)
             current.inProgress = .init(
                 questionID: question.id, startedAt: timestamp, sampledAt: timestamp,
+                stage: TutorStage.checking.rawValue,
                 thermalState: thermal, highestThermalState: thermal,
                 residentBytes: Self.residentBytes(), maximumResidentBytes: nil, sampleCount: 0,
                 memoryMethod: "mach_task_basic_info resident_size; sampled bytes"
@@ -279,7 +284,12 @@ actor TutorDiagnosticRunner {
             var validation = "no evaluado"
             do {
                 output = try await explain(
-                    question, domainSkill, phase.level, item.answer, progress, { await capture.set($0) }
+                    question, domainSkill, phase.level, item.answer,
+                    { stage in
+                        try? await self.sampleInFlight(stage: stage.rawValue)
+                        await progress(stage)
+                    },
+                    { await capture.set($0) }
                 )
                 validation = "aceptado"
             } catch {
@@ -312,10 +322,13 @@ actor TutorDiagnosticRunner {
         return current
     }
 
-    func sampleInFlight() throws {
+    func sampleInFlight(stage: String? = nil) throws {
         guard var report = try load(), var measurement = report.inProgress else { return }
         let resident = Self.residentBytes()
         measurement.sampledAt = ISO8601DateFormatter().string(from: Date())
+        if let stage {
+            measurement.stage = stage
+        }
         measurement.thermalState = Self.thermalName(ProcessInfo.processInfo.thermalState)
         if Self.thermalRank(measurement.thermalState) > Self.thermalRank(measurement.highestThermalState) {
             measurement.highestThermalState = measurement.thermalState

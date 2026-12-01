@@ -21,6 +21,9 @@ packages:
   MLXSwiftLM:
     url: https://github.com/ml-explore/mlx-swift-lm
     exactVersion: 2.29.3
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    minorVersion: 0.29.1
 
 targets:
   EnglishMastery:
@@ -38,6 +41,8 @@ targets:
         product: MLXLLM
       - package: MLXSwiftLM
         product: MLXLMCommon
+      - package: MLXSwift
+        product: MLX
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.englishmastery.app

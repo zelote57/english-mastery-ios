@@ -122,6 +122,23 @@ final class TutorDiagnosticTests: XCTestCase {
         XCTAssertTrue(saved.results.isEmpty)
         XCTAssertEqual(saved.inProgress?.questionID, saved.suite.cases[0].questionID)
         XCTAssertGreaterThanOrEqual(saved.inProgress?.sampleCount ?? 0, 2)
+        XCTAssertNotNil(saved.inProgress?.stage)
+        XCTAssertNotNil(saved.physicalMemoryBytes)
+    }
+
+    func testDownloadProgressThrottleEmitsIncrementalSteps() {
+        var throttle = DownloadProgressThrottle(totalBytes: 1_000, minByteStep: 200)
+        XCTAssertNil(throttle.nextFraction(forWrittenBytes: 100))
+        XCTAssertEqual(throttle.nextFraction(forWrittenBytes: 250) ?? -1, 0.25, accuracy: 0.0001)
+        XCTAssertNil(throttle.nextFraction(forWrittenBytes: 350))
+        XCTAssertEqual(throttle.nextFraction(forWrittenBytes: 500) ?? -1, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(throttle.nextFraction(forWrittenBytes: 1_000) ?? -1, 1.00, accuracy: 0.0001)
+    }
+
+    func testDeviceSupportErrorGuardsLowMemoryAndMissingMetal() {
+        XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 3_000_000_000, hasCompatibleMetalDevice: true))
+        XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 6_000_000_000, hasCompatibleMetalDevice: false))
+        XCTAssertNil(LocalTutor.deviceSupportError(physicalMemory: 4_000_000_000, hasCompatibleMetalDevice: true))
     }
 }
 

@@ -89,6 +89,11 @@ private struct TutorDiagnosticModelSection: View {
     var body: some View {
         Section("Modelo local") {
             Text("Esta app tiene almacenamiento independiente. Descarga el tutor de aproximadamente 0,9 GB aunque ya esté instalado en la app principal.")
+            if let supportError = LocalTutor.deviceSupportError() {
+                Text(supportError)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
             switch manager.status {
             case .checking:
                 ProgressView("Comprobando el modelo...")

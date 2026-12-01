@@ -53,8 +53,16 @@ final class TutorModelManager {
             try await store.install { progress in
                 Task { @MainActor in
                     switch self.status {
-                    case .downloading, .verifying:
-                        self.status = progress.map { .downloading($0) } ?? .verifying
+                    case .downloading(let current):
+                        if let progress {
+                            self.status = .downloading(max(current, min(progress, 1.0)))
+                        } else {
+                            self.status = .verifying
+                        }
+                    case .verifying:
+                        if let progress, progress < 1.0 {
+                            self.status = .downloading(progress)
+                        }
                     default:
                         break
                     }

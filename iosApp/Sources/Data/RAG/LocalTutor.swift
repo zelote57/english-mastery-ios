@@ -1,4 +1,6 @@
 import Foundation
+import Metal
+import MLX
 import MLXLLM
 import MLXLMCommon
 
@@ -27,10 +29,14 @@ struct TutorFeedbackRequest: Sendable {
 }
 
 actor LocalTutor: FeedbackTutor {
+    private static let gpuCacheLimitBytes = 20 * 1024 * 1024
+    static let minimumPhysicalMemoryBytes: UInt64 = 3_500_000_000
+
     enum TutorError: LocalizedError {
         case noContext
         case invalidOutput(String, String)
         case modelUnavailable
+        case unsupportedDevice(String)
         case busy
         case failed(TutorStage, String, Int)
 
@@ -39,6 +45,7 @@ actor LocalTutor: FeedbackTutor {
             case .noContext: "No se encontraron reglas para esta pregunta."
             case .invalidOutput(_, let reason): "La explicación generada no cumplió el formato requerido: \(reason)."
             case .modelUnavailable: "No se pudo cargar el modelo del tutor."
+            case .unsupportedDevice(let reason): reason
             case .busy: "El tutor aún está terminando una consulta anterior."
             case .failed(let stage, let domain, let code):
                 "\(stage.rawValue): error \(domain) (\(code))."
@@ -54,6 +61,27 @@ actor LocalTutor: FeedbackTutor {
 
     init(store: TutorModelStore) {
         self.store = store
+    }
+
+    static func deviceSupportError(
+        physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
+        hasCompatibleMetalDevice: Bool? = nil
+    ) -> String? {
+        let hasMetal = hasCompatibleMetalDevice ?? {
+            guard let device = MTLCreateSystemDefaultDevice() else { return false }
+            return device.supportsFamily(.apple5)
+        }()
+        guard hasMetal else {
+            return "Este dispositivo no es compatible con la aceleración Metal requerida por el tutor de IA (requiere A12 o posterior)."
+        }
+        guard physicalMemory >= minimumPhysicalMemoryBytes else {
+            let ramGB = Double(physicalMemory) / 1_073_741_824
+            return String(
+                format: "Este dispositivo tiene %.1f GB de RAM y iOS limita la memoria por app; el tutor de IA local requiere al menos 4 GB de RAM.",
+                ramGB
+            )
+        }
+        return nil
     }
 
     func explain(
@@ -77,6 +105,9 @@ actor LocalTutor: FeedbackTutor {
         var stage = TutorStage.checking
         do {
             await progress(stage)
+            if let reason = Self.deviceSupportError() {
+                throw TutorError.unsupportedDevice(reason)
+            }
             let directory = try await store.installedDirectory()
             if !indexed {
                 stage = .indexing
@@ -93,7 +124,9 @@ actor LocalTutor: FeedbackTutor {
             if model == nil {
                 stage = .loading
                 await progress(stage)
+                GPU.set(cacheLimit: Self.gpuCacheLimitBytes)
                 model = try await LLMModelFactory.shared.loadContainer(configuration: .init(directory: directory))
+                GPU.clearCache()
             }
             guard let model else { throw TutorError.modelUnavailable }
             let context = chunks.map(\.content).joined(separator: "\n\n")
@@ -119,13 +152,14 @@ actor LocalTutor: FeedbackTutor {
             """
             stage = .generating
             await progress(stage)
+            defer { GPU.clearCache() }
             let result = try await model.perform { context in
                 let input = try await context.processor.prepare(input: UserInput(chat: [
                     .system(instructions), .user(prompt)
                 ]))
                 let result = try MLXLMCommon.generate(
                     input: input,
-                    parameters: GenerateParameters(maxTokens: 300, temperature: 0),
+                    parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 256),
                     context: context,
                     didGenerate: { (_: [Int]) in Task.isCancelled ? .stop : .more }
                 )

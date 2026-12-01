@@ -31,6 +31,15 @@ struct TutorDiagnosticSeed: Decodable, Sendable {
     let questions: [Question]
 }
 
+struct TutorCooling {
+    private(set) var nominalSeconds = 0
+
+    mutating func observe(_ state: ProcessInfo.ThermalState, elapsed: Int) -> Bool {
+        nominalSeconds = state == .nominal ? nominalSeconds + elapsed : 0
+        return nominalSeconds >= 30
+    }
+}
+
 struct TutorDiagnosticReport: Codable, Sendable {
     struct Measurement: Codable, Sendable {
         let questionID: UUID
@@ -132,7 +141,7 @@ actor TutorDiagnosticRunner {
 
     func defaultSuite() throws -> TutorDiagnosticSuite {
         let benchmark = Dictionary(uniqueKeysWithValues: RAGBenchmark.cases.map { ($0.questionID.lowercased(), $0.wrong) })
-        let cases = seed.questions.map { question in
+        let allCases = seed.questions.map { question in
             let benchmarkAnswer = benchmark[question.id.uuidString.lowercased()]
             if let answer = benchmarkAnswer {
                 return TutorDiagnosticSuite.Scenario(questionID: question.id, answer: answer, origin: "benchmark")
@@ -152,15 +161,28 @@ actor TutorDiagnosticRunner {
             let answer = "x" + question.correctAnswer
             return TutorDiagnosticSuite.Scenario(questionID: question.id, answer: answer, origin: "error tipográfico automático")
         }
+        let questions = Dictionary(uniqueKeysWithValues: seed.questions.map { ($0.id, $0) })
+        let types: [QuestionType] = [.fillBlank, .translation, .reorder, .multipleChoice]
+        var cases: [TutorDiagnosticSuite.Scenario] = []
+        for (index, skill) in seed.skills.enumerated() {
+            let candidates = allCases.filter { questions[$0.questionID]?.skillId == skill.id }
+            guard let first = candidates.first(where: { $0.origin == "benchmark" }) ?? candidates.first,
+                  let second = candidates.first(where: {
+                      $0.questionID != first.questionID && questions[$0.questionID]?.questionType == types[index % types.count]
+                  }) ?? candidates.first(where: { $0.questionID != first.questionID }) else {
+                throw TutorDiagnosticError.invalidSuite("faltan casos para \(skill.skillCode)")
+            }
+            cases.append(contentsOf: [first, second])
+        }
         let suite = TutorDiagnosticSuite(version: 1, cases: cases)
         try validate(suite)
         return suite
     }
 
     func validate(_ suite: TutorDiagnosticSuite) throws {
-        guard suite.version == 1, suite.cases.count == seed.questions.count,
+        guard suite.version == 1, !suite.cases.isEmpty, suite.cases.count <= seed.questions.count,
               Set(suite.cases.map(\.questionID)).count == suite.cases.count else {
-            throw TutorDiagnosticError.invalidSuite("se necesita exactamente un caso único por pregunta del currículo")
+            throw TutorDiagnosticError.invalidSuite("se necesitan casos únicos de preguntas del currículo")
         }
         let questions = Dictionary(uniqueKeysWithValues: seed.questions.map { ($0.id, $0) })
         for item in suite.cases {
@@ -262,7 +284,7 @@ actor TutorDiagnosticRunner {
                 validation = "aceptado"
             } catch {
                 if error is CancellationError || Task.isCancelled { throw CancellationError() }
-                if let tutorError = error as? LocalTutor.TutorError, case .invalidOutput(let text) = tutorError {
+                if let tutorError = error as? LocalTutor.TutorError, case .invalidOutput(let text, _) = tutorError {
                     output = text
                     validation = "rechazado"
                 }

@@ -46,37 +46,14 @@ final class TutorDiagnosticViewModel {
 
     func run(new: Bool) {
         guard !isRunning, offlineConfirmed, manager.status == .ready, let runner, let suite else { return }
-        guard !TutorDiagnosticRunner.shouldPause(for: ProcessInfo.processInfo.thermalState) else {
-            errorMessage = TutorDiagnosticError.thermalPressure.localizedDescription
-            return
-        }
         isRunning = true
         errorMessage = nil
         statusMessage = nil
         let tutor = manager.tutor
-        let monitor = Task {
-            do {
-                while !Task.isCancelled {
-                    try await Task.sleep(for: .seconds(2))
-                    let hot = TutorDiagnosticRunner.shouldPause(for: ProcessInfo.processInfo.thermalState)
-                    if hot {
-                        statusMessage = TutorDiagnosticError.thermalPressure.localizedDescription
-                        task?.cancel()
-                    }
-                    try await runner.sampleInFlight()
-                    if hot { return }
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                errorMessage = "No se pudieron guardar las mediciones: \(error.localizedDescription)"
-                task?.cancel()
-            }
-        }
         task = Task {
-            defer { monitor.cancel(); isRunning = false; stage = ""; task = nil }
+            defer { isRunning = false; stage = ""; task = nil }
             do {
-                let initial: TutorDiagnosticReport
+                var initial: TutorDiagnosticReport
                 if new {
                     initial = try await runner.start(suite: suite)
                     report = initial
@@ -86,18 +63,22 @@ final class TutorDiagnosticViewModel {
                     initial = try await runner.start(suite: suite)
                     report = initial
                 }
-                report = try await runner.runBatch(
-                    report: initial, limit: 3,
-                    explain: { question, skill, level, answer, progress, retrieved in
-                        try await tutor.explain(
-                            question: question, skill: skill, level: level, answer: answer,
-                            progress: progress, retrieved: retrieved
-                        )
-                    },
-                    progress: { stage in await MainActor.run { self.stage = stage.rawValue } },
-                    updated: { report in await MainActor.run { self.report = report } }
-                )
-                statusMessage = "Lote terminado. Deja descansar el teléfono antes de continuar."
+                if ProcessInfo.processInfo.thermalState != .nominal { try await waitForCooling() }
+                while initial.results.count < initial.suite.cases.count {
+                    try Task.checkCancellation()
+                    do {
+                        initial = try await runBatch(initial, runner: runner, tutor: tutor)
+                        report = initial
+                    } catch TutorDiagnosticError.thermalPressure {
+                        guard let saved = try await runner.load() else {
+                            throw TutorDiagnosticError.missingResource("informe guardado")
+                        }
+                        initial = saved
+                        report = saved
+                    }
+                    if initial.results.count < initial.suite.cases.count { try await waitForCooling() }
+                }
+                statusMessage = "Prueba terminada. Exporta el informe para revisar los resultados."
             } catch is CancellationError {
                 if statusMessage == nil { statusMessage = "Prueba pausada. El caso interrumpido se repetirá al continuar." }
                 do {
@@ -117,6 +98,66 @@ final class TutorDiagnosticViewModel {
     }
 
     func pause() { task?.cancel() }
+
+    private func waitForCooling() async throws {
+        stage = "Esperando que el dispositivo se enfríe..."
+        var cooling = TutorCooling()
+        while true {
+            try await Task.sleep(for: .seconds(5))
+            if cooling.observe(ProcessInfo.processInfo.thermalState, elapsed: 5) { return }
+        }
+    }
+
+    private func runBatch(
+        _ initial: TutorDiagnosticReport, runner: TutorDiagnosticRunner, tutor: LocalTutor
+    ) async throws -> TutorDiagnosticReport {
+        var thermalInterruption = false
+        var monitorError: String?
+        let batch = Task {
+            try await runner.runBatch(
+                report: initial, limit: 3,
+                explain: { question, skill, level, answer, progress, retrieved in
+                    try await tutor.explain(
+                        question: question, skill: skill, level: level, answer: answer,
+                        progress: progress, retrieved: retrieved
+                    )
+                },
+                progress: { stage in await MainActor.run { self.stage = stage.rawValue } },
+                updated: { report in await MainActor.run { self.report = report } }
+            )
+        }
+        let monitor = Task {
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(2))
+                    try await runner.sampleInFlight()
+                    if TutorDiagnosticRunner.shouldPause(for: ProcessInfo.processInfo.thermalState) {
+                        thermalInterruption = true
+                        batch.cancel()
+                        return
+                    }
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                monitorError = error.localizedDescription
+                batch.cancel()
+            }
+        }
+        defer { monitor.cancel() }
+        do {
+            return try await withTaskCancellationHandler {
+                try await batch.value
+            } onCancel: {
+                batch.cancel()
+            }
+        } catch {
+            try Task.checkCancellation()
+            if let monitorError { throw TutorDiagnosticError.invalidSuite("no se pudo guardar la medición: \(monitorError)") }
+            if thermalInterruption { throw TutorDiagnosticError.thermalPressure }
+            throw error
+        }
+    }
 
     func exportReport() -> Data? {
         guard let report else { return nil }

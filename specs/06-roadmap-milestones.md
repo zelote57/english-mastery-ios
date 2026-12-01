@@ -147,8 +147,15 @@ skills and cannot establish quality across the curriculum. The retrieval benchma
 memory is not a measurement of LLM inference.
 
 The diagnostic build offers model installation in its separate sandbox before inference; the
-standard app's installation is not shared. It runs synthetic cases in foreground batches of up
-to 3, stopping after each batch for manual continuation and saving after each case. It samples
+standard app's installation is not shared. Its default suite is a deterministic stratified
+sample of 58 provisional cases, two per skill across all 29 skills and all four question types.
+It is not a random sample and cannot establish statistical accuracy across the entire bank.
+Imported suites may include any nonempty set of unique curriculum questions up to the full bank.
+It runs synthetic cases in foreground batches of up to 3, saving after each case. Between batches
+it automatically waits for 30 seconds continuously at nominal thermal state before resuming.
+If thermal state becomes serious or critical during inference, cancellation is requested and the
+interrupted case is retried after cooling. Backgrounding or manual pause stops the run and requires
+manual continuation; iOS cannot guarantee background execution. It samples
 resident memory and iOS thermal state while a case is running, records the in-progress case
 before inference, and requests cancellation if thermal state becomes serious or critical.
 Sampling and cancellation are not instantaneous and cannot guarantee avoidance of heat or
@@ -158,7 +165,7 @@ one zero-point case per curriculum question; existing benchmark cases and distra
 where available, and other cases are automatically generated spelling or word-order variants.
 All generated cases remain provisional and need linguistic review; grading zero does not prove
 an answer is wrong. A version 1 JSON suite may be exported, edited and imported without
-recompiling, but must contain exactly one unique valid zero-point case per question. Imported
+recompiling, with unique valid zero-point cases from the curriculum. Imported
 scenarios apply to a new report. Export the old report before replacing it. The report includes
 the actual retrieved chunks, raw generated text or failure, format validation, timing, build,
 device, model revision, and hashes of the curriculum, actual indexed corpus files, and suite.
@@ -168,6 +175,12 @@ does not establish linguistic or pedagogical quality. The foreground download is
 and both download progress and the new safety and measurement workflow require physical-device
 testing. No generated explanation should be accepted as pedagogically correct solely because
 its structure passes validation.
+
+The tutor now supplies separate system and user chat messages and records the reason for format
+rejection. The physical-device run still needs to establish whether this improves output; a
+valid structure does not verify the model's claims. Deterministic suite selection, grading,
+format validation and thermal cooldown policy have unit tests; those tests do not run the LLM
+or establish its linguistic accuracy.
 
 The implementation must retain a usable offline experience when a model is unavailable or
 inference fails, and must not send learner answers or retrieval queries to a remote service.

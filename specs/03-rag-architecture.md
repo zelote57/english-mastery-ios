@@ -24,11 +24,11 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   timing and sampled memory evidence. No performance threshold has been defined; the procedure,
   results, and limitations are described in `06-roadmap-milestones.md`.
 - A separate diagnostic build additionally runs the real local tutor on provisional synthetic
-  cases for every curriculum question, saving individual results for later review. The suite,
+  cases sampled across the curriculum, saving individual results for later review. The suite,
   corpus identity and raw outputs are exportable; format checks do not prove educational quality.
-  An iPhone run saved 22 results, all rejected by the format validator; the user reported a
-  closure and heating. The cause was not recorded. New three-case manual batches and thermal
-  and memory sampling require physical-device validation, as does linguistic review.
+  An iPhone run saved 83 results, all rejected by the format validator, including false claims
+  and repeated context. The updated prompt, automated cooling and memory sampling require
+  physical-device validation, as does linguistic review.
 
 ## Pipeline Components
 

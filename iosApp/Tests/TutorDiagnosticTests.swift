@@ -5,12 +5,12 @@ import XCTest
 
 @MainActor
 final class TutorDiagnosticTests: XCTestCase {
-    func testDefaultSuiteCoversEveryQuestionAndRejectsInvalidImports() async throws {
+    func testDefaultSuiteCoversEverySkillAndRejectsInvalidImports() async throws {
         let runner = try TutorDiagnosticRunner()
         let suite = try await runner.defaultSuite()
-        XCTAssertEqual(suite.cases.count, 464)
-        XCTAssertEqual(Set(suite.cases.map(\.questionID)).count, 464)
-        let duplicate = TutorDiagnosticSuite(version: 1, cases: Array(repeating: suite.cases[0], count: 464))
+        XCTAssertEqual(suite.cases.count, 58)
+        XCTAssertEqual(Set(suite.cases.map(\.questionID)).count, 58)
+        let duplicate = TutorDiagnosticSuite(version: 1, cases: Array(repeating: suite.cases[0], count: 58))
         do {
             try await runner.validate(duplicate)
             XCTFail("Duplicate question IDs must be rejected")
@@ -18,6 +18,10 @@ final class TutorDiagnosticTests: XCTestCase {
 
         let seedURL = try XCTUnwrap(Bundle.main.url(forResource: "seed-curriculum", withExtension: "json"))
         let seed = try JSONDecoder().decode(TutorDiagnosticSeed.self, from: Data(contentsOf: seedURL))
+        let selected = seed.questions.filter { question in suite.cases.contains { $0.questionID == question.id } }
+        XCTAssertEqual(Set(selected.map(\.skillId)), Set(seed.skills.map(\.id)))
+        XCTAssertTrue(seed.skills.allSatisfy { skill in selected.filter { $0.skillId == skill.id }.count == 2 })
+        XCTAssertEqual(Set(selected.map(\.questionType)), Set([.multipleChoice, .fillBlank, .translation, .reorder]))
         let question = try XCTUnwrap(seed.questions.first { $0.id == suite.cases[0].questionID })
         var cases = suite.cases
         cases[0] = .init(questionID: question.id, answer: question.correctAnswer, origin: "imported")
@@ -76,6 +80,11 @@ final class TutorDiagnosticTests: XCTestCase {
         XCTAssertFalse(TutorDiagnosticRunner.shouldPause(for: .fair))
         XCTAssertTrue(TutorDiagnosticRunner.shouldPause(for: .serious))
         XCTAssertTrue(TutorDiagnosticRunner.shouldPause(for: .critical))
+        var cooling = TutorCooling()
+        XCTAssertFalse(cooling.observe(.nominal, elapsed: 25))
+        XCTAssertFalse(cooling.observe(.fair, elapsed: 5))
+        XCTAssertFalse(cooling.observe(.nominal, elapsed: 25))
+        XCTAssertTrue(cooling.observe(.nominal, elapsed: 5))
     }
 
     func testBatchCannotExceedThreeCases() async throws {

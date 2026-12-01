@@ -194,7 +194,7 @@ final class AssessmentFlowTests: XCTestCase {
         let rejected = await generator.generate(rejectedRequest)
         XCTAssertNil(rejected)
         XCTAssertEqual(generator.rejectedOutput, "Formato inesperado")
-        XCTAssertEqual(generator.status, .failed("La explicación generada no cumplió el formato requerido."))
+        XCTAssertEqual(generator.status, .failed("La explicación generada no cumplió el formato requerido: secciones incompletas."))
         _ = await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
         XCTAssertNil(generator.rejectedOutput)
         let cancelled = Task {
@@ -219,8 +219,11 @@ final class AssessmentFlowTests: XCTestCase {
         XCTAssertFalse(LocalTutor.isValidOutput(valid.replacingOccurrences(of: "Usa la regla.", with: "")))
         XCTAssertFalse(LocalTutor.isValidOutput(valid + "\n### Extra\nTexto"))
         XCTAssertFalse(LocalTutor.isValidOutput(valid, reachedTokenLimit: true))
+        XCTAssertEqual(LocalTutor.outputError(valid, reachedTokenLimit: true), "límite de generación alcanzado")
+        XCTAssertEqual(LocalTutor.outputError("Nivel: A1\n" + valid), "texto antes del primer título")
         XCTAssertTrue(LocalTutor.isValidOutput(valid + "\nOtro ejemplo."))
         XCTAssertFalse(LocalTutor.isValidOutput(valid + "\nOtro ejemplo.\nUn tercer ejemplo."))
+        XCTAssertEqual(LocalTutor.outputError(valid + "\nOtro ejemplo.\nUn tercer ejemplo."), "demasiados ejemplos")
         let wordCount = valid.split(whereSeparator: \.isWhitespace).count
         let words149 = valid + "\n" + Array(repeating: "palabra", count: 149 - wordCount).joined(separator: " ")
         XCTAssertTrue(LocalTutor.isValidOutput(words149))
@@ -328,6 +331,6 @@ private struct RejectedFeedbackTutor: FeedbackTutor {
         question: Question, skill: Skill, level: PhaseLevel, answer: String,
         progress: @Sendable (TutorStage) async -> Void
     ) async throws -> String {
-        throw LocalTutor.TutorError.invalidOutput("Formato inesperado")
+        throw LocalTutor.TutorError.invalidOutput("Formato inesperado", "secciones incompletas")
     }
 }

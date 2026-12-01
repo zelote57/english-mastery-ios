@@ -28,7 +28,7 @@ final class TutorFeedbackGenerator {
             return result
         } catch {
             if !Task.isCancelled, let tutorError = error as? LocalTutor.TutorError,
-               case .invalidOutput(let output) = tutorError {
+               case .invalidOutput(let output, _) = tutorError {
                 rejectedOutput = output
             }
             status = error is CancellationError || Task.isCancelled

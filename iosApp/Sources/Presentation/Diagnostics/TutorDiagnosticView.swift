@@ -9,6 +9,7 @@ struct TutorDiagnosticView: View {
     @State private var showingImporter = false
     @State private var confirmRestart = false
     @State private var filename = "tutor-diagnostic"
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Form {
@@ -17,8 +18,9 @@ struct TutorDiagnosticView: View {
                 Text("Después de descargar el modelo, desactiva internet. Mantén la app abierta: iOS puede suspender la prueba en segundo plano.")
                 Toggle("Confirmo que el dispositivo está sin conexión", isOn: $model.offlineConfirmed)
                     .disabled(model.isRunning)
-                Text("Cada lote procesa como máximo 3 preguntas y se detiene. Deja descansar el teléfono y continúa manualmente. Si se calienta, detén la prueba y desconéctalo de la corriente.")
-                Text("Si iOS informa presión térmica alta, se solicitará pausar la inferencia. Esta protección no garantiza evitar todos los cierres o el calentamiento.")
+                Text("La muestra predeterminada tiene 58 casos. Entre lotes de hasta 3, la app espera 30 segundos con estado térmico nominal antes de continuar automáticamente.")
+                Text("Si el teléfono se calienta, pausa la prueba y desconéctalo. La protección térmica no garantiza evitar cierres o calentamiento.")
+                Text("Si cambias de app, la prueba se pausa y debes reanudarla manualmente.")
                 if model.isRunning {
                     ProgressView(model.stage.isEmpty ? "Preparando..." : model.stage)
                     Button("Pausar") { model.pause() }
@@ -56,6 +58,9 @@ struct TutorDiagnosticView: View {
         .navigationTitle("Diagnóstico del tutor")
         .navigationBarBackButtonHidden(model.isRunning)
         .task { await model.prepare() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.pause() }
+        }
         .confirmationDialog("Se reemplazará el informe guardado. Expórtalo primero si deseas conservarlo.", isPresented: $confirmRestart) {
             Button("Reemplazar informe", role: .destructive) { model.run(new: true) }
         }

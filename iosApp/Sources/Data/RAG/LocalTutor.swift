@@ -354,33 +354,78 @@ actor LocalTutor: FeedbackTutor {
             if let mismatch = zip(writtenTokens, expectedTokens).enumerated().first(where: {
                 $0.element.0.lowercased() != $0.element.1.lowercased()
             }) {
-                return "El ejercicio evalúa el orden correcto: en la posición \(mismatch.offset + 1) apareció '\(mismatch.element.0)' en lugar de '\(mismatch.element.1)'."
+                let index = mismatch.offset
+                let expectedWindow = expectedTokens[index..<min(expectedTokens.count, index + 2)].joined(separator: " ")
+                let writtenWindow = writtenTokens[index..<min(writtenTokens.count, index + 2)].joined(separator: " ")
+                if index == 0 {
+                    return "El ejercicio evalúa el orden de las palabras: primero debe ir '\(mismatch.element.1)' (secuencia '\(expectedWindow)'), no '\(mismatch.element.0)' ('\(writtenWindow)')."
+                }
+                let prefix = expectedTokens[..<index].joined(separator: " ")
+                return "El ejercicio evalúa el orden de las palabras: después de '\(prefix)', debe ir '\(mismatch.element.1)' ('\(expectedWindow)'), no '\(mismatch.element.0)' ('\(writtenWindow)')."
             }
             return "El ejercicio evalúa el orden correcto de las palabras."
         }
-        if !writtenTokens.isEmpty && writtenTokens.count == expectedTokens.count {
-            let diffs = zip(writtenTokens, expectedTokens).filter { $0.0.lowercased() != $0.1.lowercased() }
-            if diffs.count == 1, let (written, expected) = diffs.first {
-                let distance = levenshtein(Array(written.lowercased()), Array(expected.lowercased()))
-                if (1...2).contains(distance) {
-                    return "Diferencia puntual de escritura: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+        if !writtenTokens.isEmpty && !expectedTokens.isEmpty {
+            if writtenTokens.count == expectedTokens.count {
+                let diffs = zip(writtenTokens, expectedTokens).filter { $0.0.lowercased() != $0.1.lowercased() }
+                if diffs.count == 1, let (written, expected) = diffs.first {
+                    return singleTokenHint(written: written, expected: expected)
                 }
-                return "Diferencia puntual: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+            } else if writtenTokens.count < expectedTokens.count,
+                      let missing = omittedTokens(from: expectedTokens, relativeTo: writtenTokens),
+                      (1...2).contains(missing.count) {
+                return "Faltó '\(missing.joined(separator: " "))': el estudiante escribió '\(answer)' en lugar de '\(question.correctAnswer)'."
+            } else if writtenTokens.count > expectedTokens.count,
+                      let extra = omittedTokens(from: writtenTokens, relativeTo: expectedTokens),
+                      (1...2).contains(extra.count) {
+                return "Sobra '\(extra.joined(separator: " "))': el estudiante escribió '\(answer)' en lugar de '\(question.correctAnswer)'."
             }
         }
-        let trimmedAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let trimmedExpected = question.correctAnswer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmedAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedExpected = question.correctAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedAnswer.isEmpty && abs(trimmedAnswer.count - trimmedExpected.count) <= 2 &&
-            trimmedAnswer.count <= 80 && trimmedExpected.count <= 80 {
-            let distance = levenshtein(Array(trimmedAnswer), Array(trimmedExpected))
+            trimmedAnswer.count <= 80 && trimmedExpected.count <= 80 &&
+            min(trimmedAnswer.count, trimmedExpected.count) >= 4 {
+            let distance = levenshtein(Array(trimmedAnswer.lowercased()), Array(trimmedExpected.lowercased()))
             if (1...2).contains(distance) {
-                return "Diferencia puntual de escritura entre '\(answer)' y '\(question.correctAnswer)'."
+                return "Error puntual de escritura: escribió '\(trimmedAnswer)' en lugar de '\(trimmedExpected)'."
             }
         }
         if question.questionType == .multipleChoice {
             return "El estudiante seleccionó una alternativa distinta de la esperada."
         }
         return nil
+    }
+
+    private static func singleTokenHint(written: String, expected: String) -> String {
+        let lowerWritten = written.lowercased()
+        let lowerExpected = expected.lowercased()
+        if written.count == expected.count + 1,
+           lowerWritten.dropFirst() == lowerExpected[lowerExpected.startIndex...],
+           let extra = written.first {
+            return "Error tipográfico puntual: escribió '\(written)' con la letra '\(extra)' sobrante al inicio en lugar de '\(expected)' (no es un cambio gramatical)."
+        }
+        if min(written.count, expected.count) >= 4 {
+            let distance = levenshtein(Array(lowerWritten), Array(lowerExpected))
+            if (1...2).contains(distance) {
+                return "Error puntual de escritura: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+            }
+        }
+        return "Diferencia puntual: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+    }
+
+    private static func omittedTokens(from longer: [String], relativeTo shorter: [String]) -> [String]? {
+        guard !shorter.isEmpty, longer.count > shorter.count else { return nil }
+        var extra: [String] = []
+        var shortIndex = 0
+        for token in longer {
+            if shortIndex < shorter.count && token.lowercased() == shorter[shortIndex].lowercased() {
+                shortIndex += 1
+            } else {
+                extra.append(token)
+            }
+        }
+        return shortIndex == shorter.count ? extra : nil
     }
 
     static func isValidOutput(_ text: String, reachedTokenLimit: Bool = false) -> Bool {

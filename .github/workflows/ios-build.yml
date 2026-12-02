@@ -41,9 +41,7 @@ jobs:
           set -o pipefail
           xcodegen generate 2>&1 | tee ../.ci-logs/text/01-xcodegen.log
 
-      # TEMPORARY: disabled until on-device RAG/LLM testing completes.
       - name: Resolve iOS Simulator (iPhone 15 / iOS 17+)
-        if: false
         id: sim
         run: |
           SIM_UDID=$(python3 - <<'PY'
@@ -75,7 +73,6 @@ jobs:
           echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
 
       - name: Build for Testing
-        if: false
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
@@ -91,7 +88,6 @@ jobs:
             2>&1 | tee .ci-logs/text/02-build-for-testing.log
 
       - name: Run Tests
-        if: false
         run: |
           set -o pipefail
           rm -rf .ci-logs/TestResults.xcresult
@@ -109,7 +105,6 @@ jobs:
             2>&1 | tee .ci-logs/text/03-xcodebuild-test.log
 
       - name: Build standard app without diagnostics
-        if: false
         run: |
           set -o pipefail
           xcodebuild build \
@@ -123,7 +118,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee .ci-logs/text/05-standard-build.log
 
+      # Disabled while testing the main English Mastery app IPA and unit tests.
       - name: Build unsigned diagnostic IPA
+        if: false
         run: |
           set -o pipefail
           xcodebuild build \
@@ -153,6 +150,7 @@ jobs:
           shasum -a 256 .ci-ipa/EnglishMastery-Diagnostic.ipa >> .ci-ipa/build-info.txt
 
       - name: Upload unsigned diagnostic IPA
+        if: false
         uses: actions/upload-artifact@v7
         with:
           name: rag-diagnostic-ipa-${{ github.run_number }}
@@ -162,9 +160,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # TEMPORARY: disabled until on-device RAG/LLM testing completes.
       - name: Build unsigned standard IPA
-        if: false
         run: |
           set -o pipefail
           xcodebuild build \
@@ -191,7 +187,6 @@ jobs:
           shasum -a 256 .ci-ipa-standard/EnglishMastery.ipa >> .ci-ipa-standard/build-info.txt
 
       - name: Upload unsigned standard IPA
-        if: false
         uses: actions/upload-artifact@v7
         with:
           name: english-mastery-ipa-${{ github.run_number }}

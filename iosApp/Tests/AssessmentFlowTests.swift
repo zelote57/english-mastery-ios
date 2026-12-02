@@ -268,12 +268,53 @@ final class AssessmentFlowTests: XCTestCase {
         )
         let xHint = LocalTutor.errorHint(for: xTypoQuestion, answer: "xWe saw some birds")
         XCTAssertTrue(xHint?.contains("'xWe'") == true && xHint?.contains("'We'") == true)
+        XCTAssertTrue(xHint?.contains("sobrante al inicio") == true)
 
         let reorderQuestion = Question(
             skillId: UUID(), prompt: "Order", correctAnswer: "We should get up early", questionType: .reorder
         )
         let reorderHint = LocalTutor.errorHint(for: reorderQuestion, answer: "Get should we up early")
         XCTAssertTrue(reorderHint?.contains("'Get'") == true && reorderHint?.contains("'We'") == true)
+        XCTAssertTrue(reorderHint?.contains("We should") == true)
+        XCTAssertFalse(reorderHint?.contains("posición") == true)
+
+        let missingAuxQuestion = Question(
+            skillId: UUID(), prompt: "Choose", correctAnswer: "is going to", questionType: .multipleChoice
+        )
+        let missingAuxHint = LocalTutor.errorHint(for: missingAuxQuestion, answer: "going to")
+        XCTAssertTrue(missingAuxHint?.contains("Faltó 'is'") == true)
+
+        let extraWordQuestion = Question(
+            skillId: UUID(), prompt: "Choose", correctAnswer: "yesterday", questionType: .multipleChoice
+        )
+        let extraWordHint = LocalTutor.errorHint(for: extraWordQuestion, answer: "last yesterday")
+        XCTAssertTrue(extraWordHint?.contains("Sobra 'last'") == true)
+
+        XCTAssertEqual(
+            TutorModelStore.retryDecision(
+                for: URLError(.networkConnectionLost), attempt: 0, maxAttempts: 3, hadResumeData: false
+            ),
+            .retry(useResumeData: true)
+        )
+        XCTAssertEqual(
+            TutorModelStore.retryDecision(
+                for: TutorModelStore.StoreError.invalidResponse("model.safetensors"),
+                attempt: 1, maxAttempts: 3, hadResumeData: true
+            ),
+            .retry(useResumeData: false)
+        )
+        XCTAssertEqual(
+            TutorModelStore.retryDecision(
+                for: URLError(.notConnectedToInternet), attempt: 0, maxAttempts: 3, hadResumeData: false
+            ),
+            .fail
+        )
+        XCTAssertEqual(
+            TutorModelStore.retryDecision(
+                for: URLError(.networkConnectionLost), attempt: 2, maxAttempts: 3, hadResumeData: true
+            ),
+            .fail
+        )
     }
 
     func testAnimalPronounFallbackContrastsSubjectAndPossessive() throws {

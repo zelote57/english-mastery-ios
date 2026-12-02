@@ -49,6 +49,7 @@ struct TutorModelSetupView: View {
                 manager.startDownload()
             }
             .buttonStyle(.borderedProminent)
+            .disabled(LocalTutor.deviceSupportError() != nil)
             Button("Continuar sin IA", action: onContinue)
         }
     }

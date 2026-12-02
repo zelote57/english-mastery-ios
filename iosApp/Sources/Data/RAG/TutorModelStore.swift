@@ -129,8 +129,73 @@ actor TutorModelStore {
         }
     }
 
+    enum DownloadRetryDecision: Equatable, Sendable {
+        case retry(useResumeData: Bool)
+        case fail
+    }
+
+    static func retryDecision(
+        for error: Error,
+        attempt: Int,
+        maxAttempts: Int = 3,
+        hadResumeData: Bool
+    ) -> DownloadRetryDecision {
+        guard attempt + 1 < maxAttempts, !(error is CancellationError) else { return .fail }
+        if case StoreError.invalidResponse = error, hadResumeData {
+            return .retry(useResumeData: false)
+        }
+        guard let urlError = error as? URLError else { return .fail }
+        switch urlError.code {
+        case .networkConnectionLost, .timedOut, .cannotConnectToHost, .dnsLookupFailed, .resourceUnavailable:
+            return .retry(useResumeData: true)
+        default:
+            return .fail
+        }
+    }
+
     private static func downloadFile(
         from source: URL,
+        to destination: URL,
+        fileName: String,
+        onWritten: @escaping @Sendable (Int64) -> Void
+    ) async throws {
+        let maxAttempts = 3
+        var resumeData: Data?
+        for attempt in 0..<maxAttempts {
+            try Task.checkCancellation()
+            let usedResumeData = resumeData != nil
+            do {
+                try await downloadAttempt(
+                    from: source,
+                    resumeData: resumeData,
+                    to: destination,
+                    fileName: fileName,
+                    onWritten: onWritten
+                )
+                return
+            } catch {
+                if Task.isCancelled || error is CancellationError { throw CancellationError() }
+                switch retryDecision(
+                    for: error,
+                    attempt: attempt,
+                    maxAttempts: maxAttempts,
+                    hadResumeData: usedResumeData
+                ) {
+                case .retry(let useResumeData):
+                    resumeData = useResumeData
+                        ? ((error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data)
+                        : nil
+                    try await Task.sleep(for: .milliseconds(1500))
+                case .fail:
+                    throw error
+                }
+            }
+        }
+    }
+
+    private static func downloadAttempt(
+        from source: URL,
+        resumeData: Data?,
         to destination: URL,
         fileName: String,
         onWritten: @escaping @Sendable (Int64) -> Void
@@ -141,7 +206,8 @@ actor TutorModelStore {
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let task = session.downloadTask(with: source)
+                let task = resumeData.map { session.downloadTask(withResumeData: $0) }
+                    ?? session.downloadTask(with: source)
                 guard delegate.start(task: task, session: session, continuation: continuation) else {
                     session.invalidateAndCancel()
                     continuation.resume(throwing: CancellationError())
@@ -229,7 +295,8 @@ private final class TutorDownloadDelegate: NSObject, URLSessionDownloadDelegate,
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let response = downloadTask.response as? HTTPURLResponse, response.statusCode == 200 else {
+        guard let response = downloadTask.response as? HTTPURLResponse,
+              response.statusCode == 200 || response.statusCode == 206 else {
             lock.lock()
             result = .failure(TutorModelStore.StoreError.invalidResponse(fileName))
             lock.unlock()

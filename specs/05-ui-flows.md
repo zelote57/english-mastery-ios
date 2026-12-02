@@ -72,8 +72,8 @@ App Launch
 
 ### 1. `ModelGateView`
 - Checks for a previously installed model and offers an optional, explicitly initiated download
-  of approximately 1.8 GB (`Llama 3.2 3B`, 6 GB+ RAM & A13+ required), with percentage progress, an indeterminate verification state, and
-  cancellation. The foreground download is currently non-resumable on app suspension or transient `-1005` drops (resume/retry support using `resumeData` is pending); the learner is advised to keep the app open.
+  of approximately 1.8 GB (`Llama 3.2 3B`, 6 GB+ RAM & A13+ required; button disabled when unsupported), with percentage progress, an indeterminate verification state, and
+  cancellation. Transient foreground connection drops retry automatically up to 3 attempts using `resumeData`, though suspension across backgrounding still requires restarting the download manually.
 - The learner can continue without it or retry later from Home; loading the curriculum remains
   independent of model availability.
 

@@ -82,13 +82,15 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   - Streams tokens into the secondary UI card while keeping `GPU.set(cacheLimit: 4 MB)`, `maxKVSize: 1024`, `maxTokens: 140`, `repetitionPenalty: 1.15`, `repetitionContextSize: 32`, and `prefillStepSize: 128`.
   - When a curated `QuestionFeedback.rule(for:)` exists, `LocalTutor.focusedContext` strips unrelated `- ❌` / `- ✅` example lines and headings (keeping concise explanatory prose up to ~120 words), while `LocalTutor.errorHint` supplies token or positional word-order diffs.
 
-### Planned Next Improvements (Pending)
-1. **Surgical `LocalTutor.errorHint` refinement (next prompt iteration):**
-   - Replace abstract `"en la posición 1..."` `.reorder` hints with direct opening phrase comparison (e.g., `"El orden correcto empieza por 'Pablo lost', mientras que escribiste 'lost Pablo'."`).
-   - Add in-order missing-token detection when word counts differ (e.g., `"going to"` vs `"is going to"`, `"wouldn't"` vs `"wouldn't have"`) so the model sees explicit omitted tokens (`is`, `have`).
-   - Describe 1-character insert/delete/replace typos explicitly so the model does not fabricate grammatical rules or mislabel pronouns as verbs.
-2. **Download resilience (`TutorModelStore`):** retain and consume `NSURLSessionDownloadTaskResumeData` with bounded automatic retry on transient `-1005` drops and background download recovery.
-3. **Interactive UI & persistence validation:** verify the `AssessmentFeedbackSheet` dual-card experience live during real skill/placement sessions on device and decide final persistence rules for `AnswerRecord.ragFeedback` alongside `ios-build.yml` test re-activation.
+### Planned Next Improvements
+1. **Surgical `LocalTutor.errorHint` refinement (implemented; pending live app device validation):**
+   - Replaced abstract `"en la posición 1..."` `.reorder` hints with direct sequence comparisons (e.g., `"primero debe ir 'Pablo' (secuencia 'Pablo lost'), no 'lost' ('lost Pablo')."`).
+   - Added in-order omitted/extra token detection when word counts differ (`"Faltó 'is'"`, `"Faltó 'have'"`, `"Sobra 'last'"`).
+   - Added explicit 1-character prefix/spelling typo framing (guarding short prepositions/words `< 4` chars against false typo labels).
+2. **Download resilience (`TutorModelStore`, implemented with `resumeData` + HTTP `206` recovery; background URLSession remains pending):**
+   - Transient network failures (`-1005`, `-1001`, `-1004`, `-1006`, `-1008`) automatically retry up to 3 attempts per file using `NSURLSessionDownloadTaskResumeData` (and accept HTTP `206` partial content verified against exact byte sizes + SHA-1/SHA-256), resetting cleanly to the origin URL if a signed CDN redirect inside `resumeData` expires.
+   - `TutorModelSetupView` disables `"Descargar tutor de IA"` when `LocalTutor.deviceSupportError()` reports missing `Apple6+` Metal or `< 6 GB` RAM.
+3. **Interactive UI & persistence validation (active next):** verify the `AssessmentFeedbackSheet` dual-card experience (`Tutor IA · En pruebas`) live during real onboarding placement and skill tests on device (`EnglishMastery.ipa`), and decide final persistence rules for `AnswerRecord.ragFeedback`.
 
 ## Query Flow (Immediate Interruption on Wrong Answer)
 1. User submits an incorrect (`0.0` pt) answer in `TestView` → test progression pauses immediately.

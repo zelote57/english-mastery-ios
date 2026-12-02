@@ -98,7 +98,7 @@ final class TutorDiagnosticViewModel {
                         initial = try await runBatch(initial, runner: runner, tutor: tutor)
                         report = initial
                         if let fatalError = initial.results.last?.error,
-                           fatalError.contains("MLX:") || fatalError.contains("Metal Apple6") || fatalError.contains("4 GB de RAM") {
+                           fatalError.contains("MLX:") || fatalError.contains("Metal Apple6") || fatalError.contains("6 GB de RAM") {
                             errorMessage = fatalError
                             statusMessage = "Prueba detenida por incompatibilidad o error del motor MLX."
                             return
@@ -152,7 +152,7 @@ final class TutorDiagnosticViewModel {
         var monitorError: String?
         let batch = Task {
             try await runner.runBatch(
-                report: initial, limit: 3,
+                report: initial, limit: 6,
                 explain: { question, skill, level, answer, progress, retrieved in
                     try await tutor.explain(
                         question: question, skill: skill, level: level, answer: answer,

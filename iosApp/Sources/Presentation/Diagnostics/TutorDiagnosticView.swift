@@ -18,7 +18,7 @@ struct TutorDiagnosticView: View {
                 Text("Después de descargar el modelo, desactiva internet. Mantén la app abierta: iOS puede suspender la prueba en segundo plano.")
                 Toggle("Confirmo que el dispositivo está sin conexión", isOn: $model.offlineConfirmed)
                     .disabled(model.isRunning)
-                Text("La muestra predeterminada tiene 58 casos. Entre lotes de hasta 3, la app espera 30 segundos con estado térmico nominal antes de continuar automáticamente.")
+                Text("La muestra predeterminada tiene 58 casos. Entre lotes de hasta 6, la app espera 30 segundos con estado térmico nominal antes de continuar automáticamente.")
                 Text("Si el teléfono se calienta, pausa la prueba y desconéctalo. La protección térmica no garantiza evitar cierres o calentamiento.")
                 Text("Si cambias de app, la prueba se pausa y debes reanudarla manualmente.")
                 if model.isRunning {
@@ -90,7 +90,7 @@ private struct TutorDiagnosticModelSection: View {
 
     var body: some View {
         Section("Modelo local") {
-            Text("Esta app tiene almacenamiento independiente. Descarga el tutor de aproximadamente 0,9 GB aunque ya esté instalado en la app principal.")
+            Text("Esta app tiene almacenamiento independiente. Descarga el tutor de aproximadamente 1,8 GB aunque ya esté instalado en la app principal.")
             if let supportError = LocalTutor.deviceSupportError() {
                 Text(supportError)
                     .font(.footnote)

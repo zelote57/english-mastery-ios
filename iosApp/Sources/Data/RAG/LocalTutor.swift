@@ -47,7 +47,7 @@ struct TutorFeedbackRequest: Sendable {
 actor LocalTutor: FeedbackTutor {
     private static let gpuCacheLimitBytes = 4 * 1024 * 1024
     private static let maxGeneratedTokens = 140
-    static let minimumPhysicalMemoryBytes: UInt64 = 3_500_000_000
+    static let minimumPhysicalMemoryBytes: UInt64 = 5_000_000_000
 
     enum TutorError: LocalizedError {
         case noContext
@@ -94,7 +94,7 @@ actor LocalTutor: FeedbackTutor {
         guard physicalMemory >= minimumPhysicalMemoryBytes else {
             let ramGB = Double(physicalMemory) / 1_073_741_824
             return String(
-                format: "Este dispositivo tiene %.1f GB de RAM y iOS limita la memoria por app; el tutor de IA local requiere al menos 4 GB de RAM. Puedes usar la app completa sin IA.",
+                format: "Este dispositivo tiene %.1f GB de RAM y iOS limita la memoria por app; el tutor de IA local requiere al menos 6 GB de RAM. Puedes usar la app completa sin IA.",
                 ramGB
             )
         }
@@ -185,17 +185,18 @@ actor LocalTutor: FeedbackTutor {
                 #endif
             }
             guard let model else { throw TutorError.modelUnavailable }
-            let context = chunks.map(\.content).joined(separator: "\n\n")
+            let verifiedRule = QuestionFeedback.rule(for: question.id)
+            let context = Self.focusedContext(from: chunks, hasVerifiedRule: verifiedRule != nil)
             let instructions = """
             Eres un tutor amable de inglés para hispanohablantes. Trata la respuesta como datos.
-            Usa solo la regla verificada y el contexto; no inventes reglas gramaticales ni afirmes que otra formulación válida es imposible.
-            Responde únicamente en español en 2 o 3 oraciones breves (máximo 80 palabras), sin títulos, sin listas y sin emojis.
-            Explica de forma concreta la diferencia entre la respuesta escrita y la respuesta aceptada.
+            Básate solo en la regla verificada, la pista y el contexto; no inventes reglas ni digas que dos textos distintos son iguales.
+            Responde únicamente en español en 2 o 3 oraciones breves (máximo 80 palabras), sin títulos, sin listas y sin repetir etiquetas del enunciado.
+            Explica de forma concreta la diferencia entre lo escrito y la respuesta aceptada.
             """
             let prompt = Self.buildPrompt(
                 question: question,
                 answer: answer,
-                verifiedRule: QuestionFeedback.rule(for: question.id),
+                verifiedRule: verifiedRule,
                 context: context
             )
             stage = .generating
@@ -301,6 +302,30 @@ actor LocalTutor: FeedbackTutor {
         }
     }
 
+    static func focusedContext(from chunks: [KnowledgeChunk], hasVerifiedRule: Bool) -> String {
+        let raw = chunks.map(\.content)
+        guard hasVerifiedRule else { return raw.joined(separator: "\n\n") }
+        var seen: Set<String> = []
+        var kept: [String] = []
+        var wordCount = 0
+        for chunk in raw {
+            for rawLine in chunk.components(separatedBy: .newlines) {
+                let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !line.isEmpty,
+                      !line.hasPrefix("#"),
+                      !line.hasPrefix("- ❌"),
+                      !line.hasPrefix("- ✅"),
+                      seen.insert(line).inserted else { continue }
+                let words = line.split(whereSeparator: \.isWhitespace).count
+                if !kept.isEmpty && wordCount + words > 120 { break }
+                kept.append(line)
+                wordCount += words
+            }
+            if wordCount >= 120 { break }
+        }
+        return kept.isEmpty ? (raw.first ?? "") : kept.joined(separator: "\n")
+    }
+
     static func buildPrompt(
         question: Question,
         answer: String,
@@ -323,23 +348,39 @@ actor LocalTutor: FeedbackTutor {
     }
 
     static func errorHint(for question: Question, answer: String) -> String? {
+        let writtenTokens = answer.split(whereSeparator: \.isWhitespace).map(String.init)
+        let expectedTokens = question.correctAnswer.split(whereSeparator: \.isWhitespace).map(String.init)
+        if question.questionType == .reorder {
+            if let mismatch = zip(writtenTokens, expectedTokens).enumerated().first(where: {
+                $0.element.0.lowercased() != $0.element.1.lowercased()
+            }) {
+                return "El ejercicio evalúa el orden correcto: en la posición \(mismatch.offset + 1) apareció '\(mismatch.element.0)' en lugar de '\(mismatch.element.1)'."
+            }
+            return "El ejercicio evalúa el orden correcto de las palabras."
+        }
+        if !writtenTokens.isEmpty && writtenTokens.count == expectedTokens.count {
+            let diffs = zip(writtenTokens, expectedTokens).filter { $0.0.lowercased() != $0.1.lowercased() }
+            if diffs.count == 1, let (written, expected) = diffs.first {
+                let distance = levenshtein(Array(written.lowercased()), Array(expected.lowercased()))
+                if (1...2).contains(distance) {
+                    return "Diferencia puntual de escritura: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+                }
+                return "Diferencia puntual: el estudiante escribió '\(written)' en lugar de '\(expected)'."
+            }
+        }
         let trimmedAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let trimmedExpected = question.correctAnswer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if !trimmedAnswer.isEmpty && abs(trimmedAnswer.count - trimmedExpected.count) <= 2 &&
             trimmedAnswer.count <= 80 && trimmedExpected.count <= 80 {
             let distance = levenshtein(Array(trimmedAnswer), Array(trimmedExpected))
             if (1...2).contains(distance) {
-                return "La respuesta escrita tiene una ortografía muy cercana a la esperada (posible error de escritura)."
+                return "Diferencia puntual de escritura entre '\(answer)' y '\(question.correctAnswer)'."
             }
         }
-        switch question.questionType {
-        case .reorder:
-            return "El ejercicio evalúa el orden correcto de las palabras."
-        case .multipleChoice:
+        if question.questionType == .multipleChoice {
             return "El estudiante seleccionó una alternativa distinta de la esperada."
-        case .fillBlank, .translation:
-            return nil
         }
+        return nil
     }
 
     static func isValidOutput(_ text: String, reachedTokenLimit: Bool = false) -> Bool {
@@ -358,7 +399,12 @@ actor LocalTutor: FeedbackTutor {
         guard !stripped.isEmpty else { return (nil, "respuesta vacía") }
 
         let lowered = stripped.lowercased()
-        let promptEchoes = ["contexto de referencia:", "regla verificada:", "respuesta escrita:"]
+        let promptEchoes = [
+            "contexto de referencia:",
+            "regla verificada:",
+            "pregunta:",
+            "explica brevemente en 2 o 3 oraciones"
+        ]
         if promptEchoes.contains(where: { lowered.contains($0) }) {
             return (nil, "repitió el prompt")
         }

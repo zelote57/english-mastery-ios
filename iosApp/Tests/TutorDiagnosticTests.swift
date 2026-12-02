@@ -87,7 +87,7 @@ final class TutorDiagnosticTests: XCTestCase {
         XCTAssertTrue(cooling.observe(.nominal, elapsed: 5))
     }
 
-    func testBatchCannotExceedThreeCases() async throws {
+    func testBatchCannotExceedSixCases() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let runner = try TutorDiagnosticRunner(checkpoint: directory.appendingPathComponent("report.json"))
@@ -97,7 +97,7 @@ final class TutorDiagnosticTests: XCTestCase {
             report: report, limit: 10, explain: { _, _, _, _, _, _ in "synthetic output" },
             progress: { _ in }, updated: { _ in }
         )
-        XCTAssertEqual(completed.results.count, 3)
+        XCTAssertEqual(completed.results.count, 6)
     }
 
     func testInterruptedCaseMeasurementsCanBeUpdated() async throws {
@@ -136,9 +136,9 @@ final class TutorDiagnosticTests: XCTestCase {
     }
 
     func testDeviceSupportErrorGuardsLowMemoryAndMissingMetal() {
-        XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 3_000_000_000, hasCompatibleMetalDevice: true))
+        XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 4_000_000_000, hasCompatibleMetalDevice: true))
         XCTAssertNotNil(LocalTutor.deviceSupportError(physicalMemory: 6_000_000_000, hasCompatibleMetalDevice: false))
-        XCTAssertNil(LocalTutor.deviceSupportError(physicalMemory: 4_000_000_000, hasCompatibleMetalDevice: true))
+        XCTAssertNil(LocalTutor.deviceSupportError(physicalMemory: 6_000_000_000, hasCompatibleMetalDevice: true))
     }
 
     func testDiagnosticLogRecordsReadsTailsAndClears() {

@@ -105,13 +105,13 @@ The commit SHA identifies this build; configure and verify a release version bef
   with prepositions, while retaining binary grading and strict spelling for new attempts
 - [ ] Provide reviewed question-specific Spanish explanations with a rule, contrast, and examples
   as a dependable offline fallback; never describe an unverified equivalent as linguistically wrong
-- [ ] Integrate MLX Swift for on-device inference (Qwen2.5 1.5B 4-bit; physical-device verification pending)
-- [ ] Validate optional app-private model download and cancellation on device
+- [ ] Integrate MLX Swift for on-device inference (upgraded from Qwen2.5 1.5B 4-bit to Llama 3.2 3B Instruct 4-bit; physical-device verification pending)
+- [x] Validate optional app-private model download progress indicator on device (non-resumable foreground download; re-verify ~1.8 GB transfer)
 - [ ] Implement and validate persistent background downloads and recovery after interruption
 - [ ] Validate asynchronous Spanish RAG-augmented feedback in skill and placement tests
-- [ ] **(Pending)** Switch `AssessmentFeedbackSheet` to a complementary dual-card layout: keep the deterministic Spanish card permanently on top, stream the LLM output into a secondary card below, and clearly inform the user that AI feedback is in an experimental/testing phase (`En pruebas`)
-- [ ] **(Pending)** Simplify `LocalTutor` prompt & validation rules: drop mandatory 3-emoji Markdown headings, pass deterministic error hints + 1–2 focused RAG chunks, enable `repetitionPenalty`, and trim gracefully at sentence boundaries instead of rejecting for cosmetic formatting
-- [ ] **(Pending)** Keep `AnswerRecord.ragFeedback` anchored to verified deterministic feedback (or separate experimental AI text) while LLM feedback remains in testing
+- [x] Switch `AssessmentFeedbackSheet` to a complementary dual-card layout: keep the deterministic Spanish card permanently on top, stream the LLM output into a secondary card below (`Tutor IA · En pruebas`)
+- [x] Simplify `LocalTutor` prompt & validation rules: drop mandatory 3-emoji Markdown headings, pass deterministic error hints + focused RAG context, enable `repetitionPenalty` (`1.15`), and trim gracefully at sentence boundaries
+- [x] Keep `AnswerRecord.ragFeedback` anchored to verified deterministic feedback while LLM feedback remains in testing
 - [ ] Validate persistence of generated `ragFeedback` to `AnswerRecord` on device
 - [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
 - [ ] Evaluate feedback quality, equivalent and incorrect responses, persistence, offline behavior,
@@ -154,7 +154,7 @@ standard app's installation is not shared. Its default suite is a deterministic 
 sample of 58 provisional cases, two per skill across all 29 skills and all four question types.
 It is not a random sample and cannot establish statistical accuracy across the entire bank.
 Imported suites may include any nonempty set of unique curriculum questions up to the full bank.
-It runs synthetic cases in foreground batches of up to 3, saving after each case. Between batches
+It runs synthetic cases in foreground batches of up to 6, saving after each case. Between batches
 it automatically waits for 30 seconds continuously at nominal thermal state before resuming.
 If thermal state becomes serious or critical during inference, cancellation is requested and the
 interrupted case is retried after cooling. Backgrounding or manual pause stops the run and requires
@@ -190,8 +190,7 @@ inference fails, and must not send learner answers or retrieval queries to a rem
 Model choice, download source, device compatibility, download size, performance criteria and
 licensing must be verified before selecting a runtime or shipping weights. User approval is
 required for any first-time model download.
-The owner chose to start with a smaller, approximately 0.9 GB model budget; a candidate and
-its remaining verification requirements are documented in `03-rag-architecture.md`.
+On the subsequent iPhone 14 Pro diagnostic run for commit `45a9314` (`Qwen2.5-1.5B-Instruct-4bit`), `33` cases ran stably (`32/33` structurally accepted, `0/33` repetition loops, `nominal` thermal state throughout, `footprintMB ~911–986 MB`, `availMB ~2085–2160 MB`, latency `4.9–16.1 s`), eliminating the earlier loop/crash issues and verifying download progress reporting. Pedagogical evaluation still showed ~45% rule/token hallucinations on the 1.5B model alongside 1 false rejection on `"- Respuesta escrita:"`. The build now upgrades to `mlx-community/Llama-3.2-3B-Instruct-4bit` (~1.82 GB download, `minimumPhysicalMemoryBytes = 5_000_000_000` for 6 GB+ RAM devices), focuses RAG context when a verified rule exists, sharpens token/word-order hints, and raises diagnostic batches to 6 cases per cycle; unit tests and standard IPA builds remain temporarily disabled in `.github/workflows/ios-build.yml` until on-device diagnostic testing completes.
 
 ### 🎯 Milestone 5 — Polish & Release
 - [ ] Animations and micro-interactions

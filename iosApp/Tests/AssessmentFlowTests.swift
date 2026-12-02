@@ -244,6 +244,36 @@ final class AssessmentFlowTests: XCTestCase {
             skillId: UUID(), prompt: "Translate", correctAnswer: "student", questionType: .translation
         )
         XCTAssertNotNil(LocalTutor.errorHint(for: typoQuestion, answer: "studnt"))
+
+        XCTAssertTrue(
+            LocalTutor.isValidOutput(
+                "Respuesta escrita: \"last yesterday\". Lo correcto es usar \"yesterday\" sin \"last\"."
+            )
+        )
+
+        let chunk = KnowledgeChunk(
+            sourceFile: "test.md",
+            content: "# A1: Simple present\n\nUse -s with he/she/it.\n\n- ❌ “She work every day.” → ✅ “She works every day.”",
+            level: .a1,
+            topic: "Present",
+            chunkIndex: 0
+        )
+        let focused = LocalTutor.focusedContext(from: [chunk], hasVerifiedRule: true)
+        XCTAssertTrue(focused.contains("Use -s with he/she/it."))
+        XCTAssertFalse(focused.contains("She work every day"))
+        XCTAssertTrue(LocalTutor.focusedContext(from: [chunk], hasVerifiedRule: false).contains("She work every day"))
+
+        let xTypoQuestion = Question(
+            skillId: UUID(), prompt: "Translate", correctAnswer: "We saw some birds", questionType: .translation
+        )
+        let xHint = LocalTutor.errorHint(for: xTypoQuestion, answer: "xWe saw some birds")
+        XCTAssertTrue(xHint?.contains("'xWe'") == true && xHint?.contains("'We'") == true)
+
+        let reorderQuestion = Question(
+            skillId: UUID(), prompt: "Order", correctAnswer: "We should get up early", questionType: .reorder
+        )
+        let reorderHint = LocalTutor.errorHint(for: reorderQuestion, answer: "Get should we up early")
+        XCTAssertTrue(reorderHint?.contains("'Get'") == true && reorderHint?.contains("'We'") == true)
     }
 
     func testAnimalPronounFallbackContrastsSubjectAndPossessive() throws {

@@ -250,7 +250,7 @@ actor TutorDiagnosticRunner {
             throw TutorDiagnosticError.invalidSuite("el informe guardado está incompleto o alterado")
         }
         var current = report
-        let end = min(current.results.count + min(limit, 3), current.suite.cases.count)
+        let end = min(current.results.count + min(limit, 6), current.suite.cases.count)
         for index in current.results.count..<end {
             try Task.checkCancellation()
             guard !Self.shouldPause(for: ProcessInfo.processInfo.thermalState) else {

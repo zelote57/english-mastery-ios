@@ -27,15 +27,15 @@ actor TutorModelStore {
         let name: String
         let size: Int64
         let digest: String
-        let isWeight: Bool
+        let usesSHA256: Bool
     }
 
-    static let revision = "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+    static let revision = "7f0dc925e0d0afb0322d96f9255cfddf2ba5636e"
     private static let files: [ModelFile] = [
-        .init(name: "config.json", size: 784, digest: "d2741b5d6d48fa6f2ada841a2d6deb8a20137e5f", isWeight: false),
-        .init(name: "tokenizer.json", size: 7031673, digest: "d24314ef7f0afd1b678c2e24c767e19f24f86b0e", isWeight: false),
-        .init(name: "tokenizer_config.json", size: 7308, digest: "482ccbc1096b0e9400e86e33f189681c2aebdab9", isWeight: false),
-        .init(name: "model.safetensors", size: 868628559, digest: "0979f33d1bc58afcf696d13f57977644e7b11a6f0eec3e631d8e9463d18c0717", isWeight: true)
+        .init(name: "config.json", size: 1122, digest: "b1609c2927636476bf9024d7ec17ad8b8bfc68ab", usesSHA256: false),
+        .init(name: "tokenizer.json", size: 17209920, digest: "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b", usesSHA256: true),
+        .init(name: "tokenizer_config.json", size: 54558, digest: "6568c91f9cdd35e8ac07b8ff0c201f7e835affc8", usesSHA256: false),
+        .init(name: "model.safetensors", size: 1807496278, digest: "d75e1ee0ea653cc5b76191ec934c7c0d568e94d4e47846619f1f4bc715b7b265", usesSHA256: true)
     ]
 
     enum StoreError: LocalizedError {
@@ -97,7 +97,7 @@ actor TutorModelStore {
             )
             for file in Self.files {
                 try Task.checkCancellation()
-                let source = URL(string: "https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit/resolve/\(Self.revision)/\(file.name)")!
+                let source = URL(string: "https://huggingface.co/mlx-community/Llama-3.2-3B-Instruct-4bit/resolve/\(Self.revision)/\(file.name)")!
                 let destination = staging.appendingPathComponent(file.name)
                 let offset = completed
                 try await Self.downloadFile(from: source, to: destination, fileName: file.name) { written in
@@ -109,7 +109,7 @@ actor TutorModelStore {
                 if let fraction = throttleLock.withLock({ $0.nextFraction(forWrittenBytes: totalCompleted) }) {
                     progress(fraction)
                 }
-                if file.isWeight {
+                if file.size >= 100_000_000 {
                     progress(nil)
                 }
                 try Self.verify(file, at: destination)
@@ -163,14 +163,14 @@ actor TutorModelStore {
         defer { try? handle.close() }
         var sha256 = SHA256()
         var sha1 = Insecure.SHA1()
-        if !file.isWeight {
+        if !file.usesSHA256 {
             sha1.update(data: Data("blob \(file.size)\0".utf8))
         }
         while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
             try Task.checkCancellation()
-            if file.isWeight { sha256.update(data: data) } else { sha1.update(data: data) }
+            if file.usesSHA256 { sha256.update(data: data) } else { sha1.update(data: data) }
         }
-        let digest = file.isWeight
+        let digest = file.usesSHA256
             ? sha256.finalize().map { String(format: "%02x", $0) }.joined()
             : sha1.finalize().map { String(format: "%02x", $0) }.joined()
         guard digest == file.digest else { throw StoreError.invalidFile(file.name) }

@@ -8,7 +8,7 @@ struct TutorModelSetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "brain.head.profile").font(.largeTitle)
             Text("Tutor de IA sin conexión").font(.title2.bold())
-            Text("Descarga opcional: Qwen2.5 1.5B de Hugging Face, aproximadamente 0,9 GB. Una vez instalado, genera explicaciones en tu dispositivo sin internet. También puedes usar la app sin el modelo.")
+            Text("Descarga opcional: Llama 3.2 3B de Hugging Face, aproximadamente 1,8 GB. Una vez instalado, genera explicaciones en tu dispositivo sin internet. También puedes usar la app sin el modelo.")
                 .multilineTextAlignment(.center)
             if let supportError = LocalTutor.deviceSupportError() {
                 Text(supportError)

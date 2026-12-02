@@ -65,59 +65,41 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   document shares its skill's exact metadata. Selecting appropriate interference context for
   other topics remains to be designed and verified during assessment integration.
 
-### 4. On-Device LLM Generation (Milestone 4, device validation pending)
-- **MLX Swift:** Quantized small models (`Gemma` / `Phi-3-mini`) running locally on Apple Silicon via an `actor`-isolated engine.
+### 4. On-Device LLM Generation (Milestone 4, device validation in progress)
+- **MLX Swift:** Quantized small models running locally on Apple Silicon via an `actor`-isolated engine (`MLXSwiftLM` `2.29.3`).
 - **MediaPipe LLM Inference:** Cross-platform alternative by Google.
-- For the first experiment, the owner chose the smaller download budget (about 0.9 GB).
-  One candidate is [Qwen2.5 1.5B Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit):
-  its weights are approximately 869 MB, plus auxiliary files and runtime memory. The
-  [base model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) lists Apache 2.0 and
-  Spanish support. The candidate's pedagogical quality, distribution terms, physical-device
-  performance, and complete Swift dependency compatibility still require validation.
-  The project pins MLX Swift LM 2.29.3. The model revision is pinned and its downloaded files
-  are checked against expected sizes and digests before installation in app-private storage.
-  Download is optional and requires the learner's explicit action; it can also be started
-  later from Home. It is not bundled in the IPA. A percentage indicator is present but its
-  progress updates require device verification; the reported test stayed at 0%. The transfer
-  is not a persistent background session and cannot resume after interruption.
-- Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
-- **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
-- A physical-device test on `iPhone11,2` (iPhone XS, A12 Bionic, `applegpu_g11p`, `apple5=true`, `apple6=false`, `3779 MB` RAM) loaded Qwen2.5 1.5B (`831 MB` active GPU, `890 MB` footprint, `1207 MB` available) but failed during generation with `[metal::Device] Unable to load kernel rmsfloat16: Encountered unlowered function call to air.simd_sum.f32`. Local MLX generation therefore requires Apple6+ GPU support (A13 Bionic / iPhone 11 or newer) and at least ~4 GB RAM; unsupported devices retain the full offline app and deterministic Spanish explanations.
-- A physical-device test produced a repetitive explanation of more than 150 words, cut off in
-  its eighth example, and overgeneralized the distinction between "it" and "its". The prompt
-  now requests concise, contextual explanations and at most two examples; output reaching
-  the token limit is rejected. These changes still require device and pedagogical validation.
-  A local, opt-in diagnostic disclosure shows rejected text; it is not saved or uploaded and
-  may contain the learner's answer.
+- **Initial 0.9 GB baseline & physical-device findings (`Qwen2.5 1.5B Instruct 4-bit`):**
+  - The first experiment tested [Qwen2.5 1.5B Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit) (~0.87 GB weights).
+  - On `iPhone11,2` (iPhone XS, A12 Bionic, `apple6=false`, `3779 MB` RAM), generation failed with `[metal::Device] Unable to load kernel rmsfloat16: Encountered unlowered function call to air.simd_sum.f32`. Local MLX generation therefore requires Apple6+ GPU support (A13 Bionic / iPhone 11 or newer); unsupported devices retain the full offline app and deterministic Spanish explanations.
+  - On `iPhone15,2` (iPhone 14 Pro, `5663 MB` RAM, Jetsam ceiling `availMB ~3045 MB` at launch), commit `45a9314` ran 33 diagnostic cases cleanly (`32/33` structurally accepted, `0/33` repetition loops, `nominal` thermal state throughout, `footprintMB ~911–986 MB`, `availMB ~2085–2160 MB`, `4.9–16.1 s` latency), proving runtime stability. Pedagogical audit still showed ~45% rule/token hallucinations when distractor examples from RAG chunks and generic diff hints appeared alongside the verified rule, plus 1 false rejection (`8FE5E9CD`) on `"- Respuesta escrita:"`.
+- **Current candidate (`Llama 3.2 3B Instruct 4-bit`):**
+  - Pinned model: [mlx-community/Llama-3.2-3B-Instruct-4bit](https://huggingface.co/mlx-community/Llama-3.2-3B-Instruct-4bit) at revision `7f0dc925e0d0afb0322d96f9255cfddf2ba5636e` (~1.82 GB total download across `config.json`, LFS `tokenizer.json` (~17.2 MB), `tokenizer_config.json`, and `model.safetensors` (~1.81 GB), checked against Git blob SHA-1 and LFS SHA-256 digests before atomic install).
+  - License & attribution: [meta-llama/Llama-3.2-3B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) uses the **Llama 3.2 Community License** (commercial-friendly below 700M MAU; requires `"Built with Llama"` / license attribution before public distribution) and officially lists **Spanish (`es`)** support.
+  - Compatibility guard: requires Apple6+ Metal (`A13+`) and `minimumPhysicalMemoryBytes = 5_000_000_000` (6 GB+ RAM devices such as iPhone 12 Pro / 13 Pro / 14+ so ~1.81 GB weights + runtime fit safely inside the ~3 GB per-app Jetsam ceiling; physical-device footprint confirmation pending).
+  - Download is optional and requires the learner's explicit action; it can also be started later from Home. It is not bundled in the IPA. Foreground download uses session-level `URLSessionDownloadDelegate` progress throttling and shows an indeterminate verification state for the weight file, but cannot resume if iOS suspends the app.
+- **Prompt & Non-blocking Execution:**
+  - Streams tokens into the secondary UI card while keeping `GPU.set(cacheLimit: 4 MB)`, `maxKVSize: 1024`, `maxTokens: 140`, `repetitionPenalty: 1.15`, `repetitionContextSize: 32`, and `prefillStepSize: 128`.
+  - When a curated `QuestionFeedback.rule(for:)` exists, `LocalTutor.focusedContext` strips unrelated `- ❌` / `- ✅` example lines and headings (keeping concise explanatory prose up to ~120 words), while `LocalTutor.errorHint` supplies exact token or positional word-order diffs so the model does not claim distinct answers are identical.
 
 ## Query Flow (Immediate Interruption on Wrong Answer)
 1. User submits an incorrect (`0.0` pt) answer in `TestView` → test progression pauses immediately.
 2. Query is built: `"Grammar rule for {skill.topic} and error: {userAnswer} instead of {correctAnswer}"`.
-3. **Top-3 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity.
-4. Prompt is assembled with the error template variant, `{level}`, `{user_answer}`, `{correct_answer}`, `{question}`, and `{rag_chunks}`.
-5. On-device LLM attempts a **Spanish** explanation with three headings. Structural validation
-   rejects missing, empty, extra or out-of-order sections, more than two example lines,
-   output reaching the token limit, and output of 150 words or more; it cannot establish factual or
-   pedagogical correctness. The sheet warns that AI explanations may contain mistakes.
-6. The deterministic card appears immediately; an accepted model result replaces it while the
-   sheet remains open. **"Continue"** cancels pending work, and the explanation shown is saved
-   in `AnswerRecord.ragFeedback`. Late results cannot change a previous answer.
+3. **Top-2 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity, then filtered by `focusedContext` when a verified rule is already present.
+4. Prompt is assembled with `verifiedRule`, deterministic `errorHint`, focused `context`, `question.prompt`, `answer`, and `question.correctAnswer`.
+5. On-device LLM streams a brief plain-Spanish explanation (target 2–3 sentences, max 80–150 words) without mandatory Markdown headings. Structural validation trims cleanly to sentence boundaries if needed and rejects prompt-scaffolding echoes, excessive length, or unrecoverable repetition loops; it does not establish pedagogical correctness.
+6. The deterministic card appears immediately at `0 ms` and remains permanently anchored on top. While the experimental AI tutor is under active device evaluation, streamed and accepted output renders in a secondary **"Tutor IA · En pruebas"** card below it, while `AnswerRecord.ragFeedback` stays anchored to the verified deterministic explanation. **"Continue"** cancels pending work; late results cannot affect prior answers or scores.
 
 The fallback should explain the question's rule with a relevant contrast and example when
 reviewed material is available. If an answer is not in the accepted set, do not claim it is
 linguistically incorrect without sufficient evidence; distinguish an unrecognized alternative
 from a verified error. Keep grading and historical records independent of generated feedback.
 
-### Target Hybrid Feedback Strategy (Pending Implementation)
-> **Status: Pending.** The current code in `LocalTutor.swift` and `AssessmentFeedbackSheet.swift` still uses the strict 3-heading validator and replaces the deterministic card on acceptance. The strategy below defines the planned transition and is **not yet implemented**.
+### Hybrid Feedback Strategy (Active Testing)
+> **Status: Active testing (`En pruebas`).** Dual-card rendering (`AssessmentFeedbackSheet.swift`), `repetitionPenalty: 1.15`, focused context filtering, token/order diff hints, and relaxed structural normalization (`LocalTutor.swift`) are implemented. Pedagogical quality and memory headroom for `Llama-3.2-3B-Instruct-4bit` remain **pending physical-device validation**.
 
 1. **Preserve Deterministic Feedback as the Primary Anchor:**
    - The deterministic Spanish card (`Tu respuesta` vs. `Una respuesta aceptada` + curated question-specific rule for all 464 questions) remains permanently visible at the top of `AssessmentFeedbackSheet` at `0 ms` and is never replaced or overwritten by experimental LLM output.
 2. **Complementary LLM Role with Simpler Rules:**
-   - Instead of requiring a 1.5B 4-bit model to reproduce three exact emoji headings and strict bullet counts, SwiftUI renders fixed card headers while the LLM outputs only a short plain-Spanish explanation (target 2–4 sentences, ~80–120 words) bridging the learner's specific `answer` to `correctAnswer`.
-   - Use **1–2 targeted RAG chunks** plus lightweight deterministic pre-analysis hints in the prompt (e.g., edit-distance typo suspicion, swapped word order in `reorder`, or selected distractor) to reduce prefill cost and improve relevance.
-   - Configure `repetitionPenalty` (e.g., `1.15`) and `repetitionContextSize` in `GenerateParameters` to curb repetitive loops on 4-bit quantized small models.
-   - Replace cosmetic heading/emoji rejection with safety & readability checks (non-empty Spanish text, repetition loop detection, and clean truncation at sentence boundaries instead of discarding useful explanations).
+   - SwiftUI renders fixed card headers while the LLM outputs only a short plain-Spanish explanation bridging the learner's specific `answer` to `correctAnswer`, backed by focused RAG prose and deterministic token/reorder hints.
 3. **Visible "In Testing" Presentation During Active Development:**
-   - While the AI tutor is being built and tuned, show the streamed LLM output directly inside a clearly labeled secondary card below the deterministic card with an explicit Spanish user notice indicating it is **experimental / in testing (`En pruebas`)** and that the deterministic rule above remains the authoritative reference.
-   - Keep `AnswerRecord.ragFeedback` anchored to the verified deterministic explanation during the testing phase (or track experimental AI output separately) so study history is never degraded by truncated or experimental generations.
+   - AI feedback appears inside a clearly badged secondary card (`Tutor IA · En pruebas`) with an explicit Spanish user notice; `AnswerRecord.ragFeedback` preserves the verified deterministic explanation until AI accuracy is validated across the curriculum.

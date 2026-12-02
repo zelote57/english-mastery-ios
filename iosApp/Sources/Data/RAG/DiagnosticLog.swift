@@ -96,7 +96,7 @@ final class DiagnosticLog: @unchecked Sendable {
     func tail(lines limit: Int = 40) -> String {
         let content = readText()
         guard !content.isEmpty else { return "" }
-        let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = content.split(separator: "\n", omittingEmptySubsequences: true)
         return lines.suffix(limit).joined(separator: "\n").trimmingCharacters(in: .newlines)
     }
 

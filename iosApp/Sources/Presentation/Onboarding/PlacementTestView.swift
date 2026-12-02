@@ -38,7 +38,6 @@ struct PlacementTestView: View {
                         coordinator.skills.first(where: { $0.id == submission.question.skillId })
                             .flatMap { coordinator.tutorRequest(for: submission, skill: $0) }
                     },
-                    onGenerated: viewModel.applyTutorFeedback,
                     onContinue: advance
                 )
             }

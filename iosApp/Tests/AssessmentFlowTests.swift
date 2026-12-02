@@ -184,9 +184,12 @@ final class AssessmentFlowTests: XCTestCase {
 
         let success = await generator.generate(request(FakeFeedbackTutor(shouldFail: false)))
         XCTAssertEqual(success, "Explicación generada.")
+        XCTAssertEqual(generator.output, "Explicación generada.")
+        XCTAssertEqual(generator.streamedText, "Explicación generada.")
         XCTAssertEqual(generator.status, .finished)
         let failure = await generator.generate(request(FakeFeedbackTutor(shouldFail: true)))
         XCTAssertNil(failure)
+        XCTAssertNil(generator.output)
         XCTAssertEqual(generator.status, .failed("Cargando el modelo de IA: error MLX (7)."))
         let rejectedRequest = TutorFeedbackRequest(
             tutor: RejectedFeedbackTutor(), question: question, skill: skill, level: .a1, answer: "wrong"
@@ -207,27 +210,40 @@ final class AssessmentFlowTests: XCTestCase {
     }
 
     func testTutorRejectsMalformedOrExcessiveFeedback() {
-        let valid = """
-        ### 💡 ¿Qué ocurrió?
-        Revisa tu respuesta.
-        ### 📘 Regla clave
-        Usa la regla.
-        ### 🔍 Ejemplos prácticos
-        Un ejemplo.
-        """
+        let valid = "Escribiste go, pero con el sujeto she en presente simple debes usar goes."
         XCTAssertTrue(LocalTutor.isValidOutput(valid))
-        XCTAssertFalse(LocalTutor.isValidOutput(valid.replacingOccurrences(of: "Usa la regla.", with: "")))
-        XCTAssertFalse(LocalTutor.isValidOutput(valid + "\n### Extra\nTexto"))
-        XCTAssertFalse(LocalTutor.isValidOutput(valid, reachedTokenLimit: true))
-        XCTAssertEqual(LocalTutor.outputError(valid, reachedTokenLimit: true), "límite de generación alcanzado")
-        XCTAssertEqual(LocalTutor.outputError("Nivel: A1\n" + valid), "texto antes del primer título")
-        XCTAssertTrue(LocalTutor.isValidOutput(valid + "\nOtro ejemplo."))
-        XCTAssertFalse(LocalTutor.isValidOutput(valid + "\nOtro ejemplo.\nUn tercer ejemplo."))
-        XCTAssertEqual(LocalTutor.outputError(valid + "\nOtro ejemplo.\nUn tercer ejemplo."), "demasiados ejemplos")
-        let wordCount = valid.split(whereSeparator: \.isWhitespace).count
-        let words149 = valid + "\n" + Array(repeating: "palabra", count: 149 - wordCount).joined(separator: " ")
-        XCTAssertTrue(LocalTutor.isValidOutput(words149))
-        XCTAssertFalse(LocalTutor.isValidOutput(words149 + " palabra"))
+
+        let withAccidentalHeader = """
+        ### 💡 ¿Qué ocurrió?
+        **Regla clave:** \(valid)
+        """
+        let cleanedHeader = LocalTutor.normalizeOutput(withAccidentalHeader)
+        XCTAssertEqual(cleanedHeader.cleaned, valid)
+        XCTAssertNil(cleanedHeader.error)
+
+        XCTAssertFalse(LocalTutor.isValidOutput("Hola"))
+        XCTAssertEqual(LocalTutor.outputError("   "), "respuesta vacía")
+        XCTAssertEqual(LocalTutor.outputError("Contexto de referencia: algo de texto"), "repitió el prompt")
+
+        let truncatedWithCompleteSentence = "Primera oración completa en español. Segunda oración inconclusa"
+        let trimmed = LocalTutor.normalizeOutput(truncatedWithCompleteSentence, reachedTokenLimit: true)
+        XCTAssertEqual(trimmed.cleaned, "Primera oración completa en español.")
+        XCTAssertNil(trimmed.error)
+
+        XCTAssertEqual(
+            LocalTutor.outputError("Solo un fragmento sin punto final", reachedTokenLimit: true),
+            "límite de generación alcanzado"
+        )
+
+        let looped = "En inglés plural se usa boxes. Two boys. Two boys. Two boys."
+        let deduplicated = LocalTutor.normalizeOutput(looped)
+        XCTAssertEqual(deduplicated.cleaned, "En inglés plural se usa boxes. Two boys.")
+        XCTAssertEqual(LocalTutor.outputError("Hola. Hola. Hola."), "bucle repetitivo")
+
+        let typoQuestion = Question(
+            skillId: UUID(), prompt: "Translate", correctAnswer: "student", questionType: .translation
+        )
+        XCTAssertNotNil(LocalTutor.errorHint(for: typoQuestion, answer: "studnt"))
     }
 
     func testAnimalPronounFallbackContrastsSubjectAndPossessive() throws {
@@ -320,7 +336,16 @@ private struct FakeFeedbackTutor: FeedbackTutor {
         question: Question, skill: Skill, level: PhaseLevel, answer: String,
         progress: @Sendable (TutorStage) async -> Void
     ) async throws -> String {
+        try await explain(question: question, skill: skill, level: level, answer: answer, progress: progress) { _ in }
+    }
+
+    func explain(
+        question: Question, skill: Skill, level: PhaseLevel, answer: String,
+        progress: @Sendable (TutorStage) async -> Void,
+        partialOutput: @Sendable (String) async -> Void
+    ) async throws -> String {
         if shouldFail { throw LocalTutor.TutorError.failed(.loading, "MLX", 7) }
+        await partialOutput("Explicación")
         return "Explicación generada."
     }
 

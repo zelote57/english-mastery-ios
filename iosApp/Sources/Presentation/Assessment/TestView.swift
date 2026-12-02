@@ -43,7 +43,6 @@ struct TestView: View {
                 AssessmentFeedbackSheet(
                     feedback: viewModel.feedback,
                     request: viewModel.submissions.last.flatMap { coordinator.tutorRequest(for: $0, skill: viewModel.skill) },
-                    onGenerated: viewModel.applyTutorFeedback,
                     onContinue: advance
                 )
             }

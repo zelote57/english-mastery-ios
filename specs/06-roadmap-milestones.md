@@ -109,6 +109,9 @@ The commit SHA identifies this build; configure and verify a release version bef
 - [ ] Validate optional app-private model download and cancellation on device
 - [ ] Implement and validate persistent background downloads and recovery after interruption
 - [ ] Validate asynchronous Spanish RAG-augmented feedback in skill and placement tests
+- [ ] **(Pending)** Switch `AssessmentFeedbackSheet` to a complementary dual-card layout: keep the deterministic Spanish card permanently on top, stream the LLM output into a secondary card below, and clearly inform the user that AI feedback is in an experimental/testing phase (`En pruebas`)
+- [ ] **(Pending)** Simplify `LocalTutor` prompt & validation rules: drop mandatory 3-emoji Markdown headings, pass deterministic error hints + 1–2 focused RAG chunks, enable `repetitionPenalty`, and trim gracefully at sentence boundaries instead of rejecting for cosmetic formatting
+- [ ] **(Pending)** Keep `AnswerRecord.ragFeedback` anchored to verified deterministic feedback (or separate experimental AI text) while LLM feedback remains in testing
 - [ ] Validate persistence of generated `ragFeedback` to `AnswerRecord` on device
 - [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
 - [ ] Evaluate feedback quality, equivalent and incorrect responses, persistence, offline behavior,

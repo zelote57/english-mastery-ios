@@ -107,3 +107,17 @@ The fallback should explain the question's rule with a relevant contrast and exa
 reviewed material is available. If an answer is not in the accepted set, do not claim it is
 linguistically incorrect without sufficient evidence; distinguish an unrecognized alternative
 from a verified error. Keep grading and historical records independent of generated feedback.
+
+### Target Hybrid Feedback Strategy (Pending Implementation)
+> **Status: Pending.** The current code in `LocalTutor.swift` and `AssessmentFeedbackSheet.swift` still uses the strict 3-heading validator and replaces the deterministic card on acceptance. The strategy below defines the planned transition and is **not yet implemented**.
+
+1. **Preserve Deterministic Feedback as the Primary Anchor:**
+   - The deterministic Spanish card (`Tu respuesta` vs. `Una respuesta aceptada` + curated question-specific rule for all 464 questions) remains permanently visible at the top of `AssessmentFeedbackSheet` at `0 ms` and is never replaced or overwritten by experimental LLM output.
+2. **Complementary LLM Role with Simpler Rules:**
+   - Instead of requiring a 1.5B 4-bit model to reproduce three exact emoji headings and strict bullet counts, SwiftUI renders fixed card headers while the LLM outputs only a short plain-Spanish explanation (target 2–4 sentences, ~80–120 words) bridging the learner's specific `answer` to `correctAnswer`.
+   - Use **1–2 targeted RAG chunks** plus lightweight deterministic pre-analysis hints in the prompt (e.g., edit-distance typo suspicion, swapped word order in `reorder`, or selected distractor) to reduce prefill cost and improve relevance.
+   - Configure `repetitionPenalty` (e.g., `1.15`) and `repetitionContextSize` in `GenerateParameters` to curb repetitive loops on 4-bit quantized small models.
+   - Replace cosmetic heading/emoji rejection with safety & readability checks (non-empty Spanish text, repetition loop detection, and clean truncation at sentence boundaries instead of discarding useful explanations).
+3. **Visible "In Testing" Presentation During Active Development:**
+   - While the AI tutor is being built and tuned, show the streamed LLM output directly inside a clearly labeled secondary card below the deterministic card with an explicit Spanish user notice indicating it is **experimental / in testing (`En pruebas`)** and that the deterministic rule above remains the authoritative reference.
+   - Keep `AnswerRecord.ragFeedback` anchored to the verified deterministic explanation during the testing phase (or track experimental AI output separately) so study history is never degraded by truncated or experimental generations.

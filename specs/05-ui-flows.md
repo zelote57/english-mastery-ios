@@ -13,6 +13,9 @@ Milestone 4 also targets question-specific educational fallback explanations and
 equivalent answers. An answer not in the accepted set must not be labelled linguistically
 wrong without evidence.
 
+### Pending Strategy Update (Not Yet Implemented)
+- **Dual-card complementary feedback (`AssessmentFeedbackSheet`):** Currently, an accepted LLM response replaces the deterministic card. Under the planned strategy (**pending implementation**), the curated deterministic card remains permanently visible on top as the authoritative rule, and the LLM response streams into a separate secondary card underneath with a simplified format and an explicit user notice stating that AI feedback is in a **testing phase (`En pruebas`)**.
+
 ## Strict Language Separation Rule
 - **App UI & Assessments (English):** SwiftUI navigation titles, labels, status badges, buttons (`"Start from Scratch"`, `"Take Placement Test"`, `"Start Test"`, `"Continue"`, `"Practice Missed Questions"`, `"Retry Test"`, `"Back to Home"`, `"Next Skill"`), and test prompts are in **English**, except tutor setup and tutor status/error messages, which are in Spanish.
 - **Pedagogical Error Feedback (Spanish):** All RAG-generated and deterministic fallback explanations shown in the `TestView` error sheet and expanded inside `FeedbackView` MUST be in **Spanish** (with English example sentences).

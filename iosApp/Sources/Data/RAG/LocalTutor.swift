@@ -69,15 +69,15 @@ actor LocalTutor: FeedbackTutor {
     ) -> String? {
         let hasMetal = hasCompatibleMetalDevice ?? {
             guard let device = MTLCreateSystemDefaultDevice() else { return false }
-            return device.supportsFamily(.apple5)
+            return device.supportsFamily(.apple6)
         }()
         guard hasMetal else {
-            return "Este dispositivo no es compatible con la aceleración Metal requerida por el tutor de IA (requiere A12 o posterior)."
+            return "Este dispositivo no es compatible con el tutor de IA local (requiere chip A13 / iPhone 11 o posterior con soporte Metal Apple6). Puedes usar la app completa sin IA."
         }
         guard physicalMemory >= minimumPhysicalMemoryBytes else {
             let ramGB = Double(physicalMemory) / 1_073_741_824
             return String(
-                format: "Este dispositivo tiene %.1f GB de RAM y iOS limita la memoria por app; el tutor de IA local requiere al menos 4 GB de RAM.",
+                format: "Este dispositivo tiene %.1f GB de RAM y iOS limita la memoria por app; el tutor de IA local requiere al menos 4 GB de RAM. Puedes usar la app completa sin IA.",
                 ramGB
             )
         }
@@ -183,11 +183,12 @@ actor LocalTutor: FeedbackTutor {
             DiagnosticLog.shared.record("tutor:generating:begin promptChars=\(instructions.count + prompt.count)", includeTelemetry: true)
             #endif
             defer { GPU.clearCache() }
-            let result = try await withError {
+            let result = try await withError { errorBox in
                 try await model.perform { context in
                     let input = try await context.processor.prepare(input: UserInput(chat: [
                         .system(instructions), .user(prompt)
                     ]))
+                    try errorBox.check()
                     #if RAG_DIAGNOSTICS
                     DiagnosticLog.shared.record(
                         "tutor:prepare:end promptTokens=\(input.text.tokens.size)",
@@ -199,6 +200,7 @@ actor LocalTutor: FeedbackTutor {
                         parameters: GenerateParameters(maxTokens: 300, maxKVSize: 1536, temperature: 0, prefillStepSize: 128),
                         context: context
                     )
+                    try errorBox.check()
                     #if RAG_DIAGNOSTICS
                     DiagnosticLog.shared.record("tutor:stream:begin", includeTelemetry: true)
                     #endif
@@ -206,6 +208,7 @@ actor LocalTutor: FeedbackTutor {
                     var tokenCount = 0
                     var sawFirstChunk = false
                     for await generation in stream {
+                        try errorBox.check()
                         if Task.isCancelled { break }
                         switch generation {
                         case .chunk(let piece):
@@ -227,7 +230,9 @@ actor LocalTutor: FeedbackTutor {
                         case .toolCall:
                             break
                         }
+                        try errorBox.check()
                     }
+                    try errorBox.check()
                     return (text: output, reachedTokenLimit: tokenCount >= 300)
                 }
             }

@@ -82,6 +82,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   is not a persistent background session and cannot resume after interruption.
 - Prompt instructs the model to rely **strictly** on retrieved chunks (`grounded context only`) and respond in **Spanish** using the 3-section Duolingo-style template (max 150 words).
 - **Non-blocking Execution:** Streams tokens or shows a thinking indicator on the `TestView` feedback sheet while inference executes asynchronously; never blocks the main UI thread.
+- A physical-device test on `iPhone11,2` (iPhone XS, A12 Bionic, `applegpu_g11p`, `apple5=true`, `apple6=false`, `3779 MB` RAM) loaded Qwen2.5 1.5B (`831 MB` active GPU, `890 MB` footprint, `1207 MB` available) but failed during generation with `[metal::Device] Unable to load kernel rmsfloat16: Encountered unlowered function call to air.simd_sum.f32`. Local MLX generation therefore requires Apple6+ GPU support (A13 Bionic / iPhone 11 or newer) and at least ~4 GB RAM; unsupported devices retain the full offline app and deterministic Spanish explanations.
 - A physical-device test produced a repetitive explanation of more than 150 words, cut off in
   its eighth example, and overgeneralized the distinction between "it" and "its". The prompt
   now requests concise, contextual explanations and at most two examples; output reaching

@@ -53,6 +53,12 @@ final class TutorDiagnosticViewModel {
     }
 
     func run(new: Bool) {
+        if let supportError = LocalTutor.deviceSupportError() {
+            errorMessage = supportError
+            DiagnosticLog.shared.record("diagnosticView:run:blocked \(supportError)", includeTelemetry: true)
+            refreshLog()
+            return
+        }
         guard !isRunning, offlineConfirmed, manager.status == .ready, let runner, let suite else {
             DiagnosticLog.shared.record(
                 "diagnosticView:run:ignored running=\(isRunning) offline=\(offlineConfirmed) status=\(manager.status)"
@@ -91,6 +97,12 @@ final class TutorDiagnosticViewModel {
                     do {
                         initial = try await runBatch(initial, runner: runner, tutor: tutor)
                         report = initial
+                        if let fatalError = initial.results.last?.error,
+                           fatalError.contains("MLX:") || fatalError.contains("Metal Apple6") || fatalError.contains("4 GB de RAM") {
+                            errorMessage = fatalError
+                            statusMessage = "Prueba detenida por incompatibilidad o error del motor MLX."
+                            return
+                        }
                     } catch TutorDiagnosticError.thermalPressure {
                         DiagnosticLog.shared.record("diagnosticView:thermalPause", includeTelemetry: true)
                         guard let saved = try await runner.load() else {

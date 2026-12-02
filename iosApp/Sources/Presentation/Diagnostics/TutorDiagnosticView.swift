@@ -25,12 +25,13 @@ struct TutorDiagnosticView: View {
                     ProgressView(model.stage.isEmpty ? "Preparando..." : model.stage)
                     Button("Pausar") { model.pause() }
                 } else {
+                    let unsupported = LocalTutor.deviceSupportError() != nil
                     Button(model.report == nil ? "Iniciar prueba" : "Continuar prueba") { model.run(new: false) }
-                        .disabled(!model.offlineConfirmed || model.manager.status != .ready || model.suite == nil ||
+                        .disabled(unsupported || !model.offlineConfirmed || model.manager.status != .ready || model.suite == nil ||
                                   (model.report.map { $0.results.count == $0.suite.cases.count } ?? false))
                     if model.report != nil {
                         Button("Iniciar informe nuevo", role: .destructive) { confirmRestart = true }
-                            .disabled(!model.offlineConfirmed || model.manager.status != .ready || model.suite == nil)
+                            .disabled(unsupported || !model.offlineConfirmed || model.manager.status != .ready || model.suite == nil)
                     }
                 }
             }

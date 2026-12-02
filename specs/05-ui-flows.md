@@ -73,8 +73,7 @@ App Launch
 ### 1. `ModelGateView`
 - Checks for a previously installed model and offers an optional, explicitly initiated download
   of approximately 1.8 GB (`Llama 3.2 3B`, 6 GB+ RAM & A13+ required), with percentage progress, an indeterminate verification state, and
-  cancellation. The foreground download is not resumable and may be interrupted if iOS suspends
-  the app; the learner is advised to keep it open.
+  cancellation. The foreground download is currently non-resumable on app suspension or transient `-1005` drops (resume/retry support using `resumeData` is pending); the learner is advised to keep the app open.
 - The learner can continue without it or retry later from Home; loading the curriculum remains
   independent of model availability.
 
@@ -105,7 +104,7 @@ App Launch
 ### 5. `TestView`
 - Serves 15 questions one at a time with randomized question order and randomized `Question.distractors`.
 - Progress bar: `Question X of 15`.
-- **Immediate Wrong-Answer Interruption:** On a `0.0` pt error (`pointsEarned == 0.0`), test progression pauses immediately and presents a feedback sheet showing a non-blocking thinking/streaming indicator while the on-device RAG + LLM pipeline (or deterministic 3-heading Spanish fallback card) generates the Spanish explanation saved to `AnswerRecord.ragFeedback`. Progression remains paused until the user taps the English **"Continue"** button.
+- **Immediate Wrong-Answer Interruption:** On a `0.0` pt error (`pointsEarned == 0.0`), test progression pauses immediately and presents `AssessmentFeedbackSheet`: an authoritative deterministic Spanish card renders immediately at the top (sourced from `QuestionFeedback` and saved to `AnswerRecord.ragFeedback`), while a secondary experimental `"Tutor IA · En pruebas"` card below streams the on-device RAG + LLM explanation asynchronously when a compatible local model is installed. Progression remains paused until the user taps the English **"Continue"** button (cancelling any in-flight generation).
 - Spelling errors score `0.0` and follow the same feedback and missed-question drill flow as other errors.
 
 ### 6. `FeedbackView` & `MistakeDrillView`

@@ -100,21 +100,22 @@ The commit SHA identifies this build; configure and verify a release version bef
    profiling and release distribution remain Milestone 5 work.
 
 ### 🤖 Milestone 4 — LLM Integration
-- [ ] Validate the new automated tutor diagnostic on a physical device and review its reports
+- [x] Validate the automated 58-case tutor diagnostic on iPhone 14 Pro (`02fb9d32`: 58/58 completed & audited)
 - [ ] Audit the assessment bank and add reviewed equivalent answers where appropriate, starting
   with prepositions, while retaining binary grading and strict spelling for new attempts
-- [ ] Provide reviewed question-specific Spanish explanations with a rule, contrast, and examples
-  as a dependable offline fallback; never describe an unverified equivalent as linguistically wrong
-- [ ] Integrate MLX Swift for on-device inference (upgraded from Qwen2.5 1.5B 4-bit to Llama 3.2 3B Instruct 4-bit; physical-device verification pending)
-- [x] Validate optional app-private model download progress indicator on device (non-resumable foreground download; re-verify ~1.8 GB transfer)
-- [ ] Implement and validate persistent background downloads and recovery after interruption
-- [ ] Validate asynchronous Spanish RAG-augmented feedback in skill and placement tests
+- [x] Provide reviewed question-specific Spanish explanations (`QuestionFeedback`) for all 464 questions
+  as an immediate `0 ms` deterministic card; never describe an unverified equivalent as linguistically wrong
+- [x] Integrate MLX Swift for on-device inference (`Llama-3.2-3B-Instruct-4bit` runtime/memory/thermal stability verified on iPhone 14 Pro)
+- [x] Validate optional app-private ~1.8 GB model download progress indicator and cancellation on device
+- [ ] Implement and validate automatic retry / `resumeData` recovery on transient `-1005` drops and background downloads
+- [ ] **(Next)** Refine `LocalTutor.errorHint` for `.reorder` phrasing, omitted-token diffs (`is`/`have`), and explicit 1-character typo hints
+- [ ] Validate live `AssessmentFeedbackSheet` dual-card UX (`Tutor IA · En pruebas`) in real skill and placement tests on device
 - [x] Switch `AssessmentFeedbackSheet` to a complementary dual-card layout: keep the deterministic Spanish card permanently on top, stream the LLM output into a secondary card below (`Tutor IA · En pruebas`)
 - [x] Simplify `LocalTutor` prompt & validation rules: drop mandatory 3-emoji Markdown headings, pass deterministic error hints + focused RAG context, enable `repetitionPenalty` (`1.15`), and trim gracefully at sentence boundaries
 - [x] Keep `AnswerRecord.ragFeedback` anchored to verified deterministic feedback while LLM feedback remains in testing
-- [ ] Validate persistence of generated `ragFeedback` to `AnswerRecord` on device
+- [ ] Validate persistence & review UX of `ragFeedback` in `FeedbackView` on device and re-enable CI XCTest runs before closing
 - [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
-- [ ] Evaluate feedback quality, equivalent and incorrect responses, persistence, offline behavior,
+- [ ] Evaluate post-tuning pedagogical accuracy, equivalent and incorrect responses, persistence, offline behavior,
   failure recovery, latency, and memory on simulator and a physical iPhone before closing
 
 The local model is intended to explain, not determine official scores. Grading accepts only
@@ -190,7 +191,7 @@ inference fails, and must not send learner answers or retrieval queries to a rem
 Model choice, download source, device compatibility, download size, performance criteria and
 licensing must be verified before selecting a runtime or shipping weights. User approval is
 required for any first-time model download.
-On the subsequent iPhone 14 Pro diagnostic run for commit `45a9314` (`Qwen2.5-1.5B-Instruct-4bit`), `33` cases ran stably (`32/33` structurally accepted, `0/33` repetition loops, `nominal` thermal state throughout, `footprintMB ~911–986 MB`, `availMB ~2085–2160 MB`, latency `4.9–16.1 s`), eliminating the earlier loop/crash issues and verifying download progress reporting. Pedagogical evaluation still showed ~45% rule/token hallucinations on the 1.5B model alongside 1 false rejection on `"- Respuesta escrita:"`. The build now upgrades to `mlx-community/Llama-3.2-3B-Instruct-4bit` (~1.82 GB download, `minimumPhysicalMemoryBytes = 5_000_000_000` for 6 GB+ RAM devices), focuses RAG context when a verified rule exists, sharpens token/word-order hints, and raises diagnostic batches to 6 cases per cycle; unit tests and standard IPA builds remain temporarily disabled in `.github/workflows/ios-build.yml` until on-device diagnostic testing completes.
+On the diagnostic run for commit `45a9314` (`Qwen2.5-1.5B-Instruct-4bit`), `33` cases ran stably (`32/33` structurally accepted) with ~45% pedagogical errors. Switching to `mlx-community/Llama-3.2-3B-Instruct-4bit` with `focusedContext`, sharper `errorHint`, and 6-case batches completed all **58/58 cases (`100%`)** on iPhone 14 Pro (`02fb9d32`, OS 27.2.1) across ~27m09s: `58/58` structurally accepted, `0/58` token-limit cutoffs (`57–130` `genTokens`), `0/58` repetition loops, `377–480` `promptTokens`, latency `11.38 s` first case / `5.25–8.95 s` (avg ~`6.4 s`) subsequent, `footprintMB` steady at `1822–1937 MB` (`1134–1249 MB` free Jetsam headroom), and thermal state `.fair` in `9/9` full 6-case batches without reaching `.serious`/`.critical`. Two transient `-1005` network drops occurred before the ~1.82 GB transfer completed in ~82 s. Pedagogical audit yielded **35/58 (60.3%)** accurate, **13/58 (22.4%)** centrally useful with minor wording issues (**82.8%** usable), and **10/58 (17.2%)** serious errors (3 `.reorder` `"posición 1"` inversions, 4 omitted-token / synthetic `'x'`-typo hallucinations, 3 pure grammar confusions). The planned next steps are: (1) refine `LocalTutor.errorHint` for `.reorder`, omitted words (`is`/`have`), and 1-char typos; (2) add `resumeData` / transient `-1005` retry to `TutorModelStore`; and (3) test the live `Tutor IA · En pruebas` dual-card UX on device before re-enabling XCTests and standard IPA builds in `.github/workflows/ios-build.yml`.
 
 ### 🎯 Milestone 5 — Polish & Release
 - [ ] Animations and micro-interactions

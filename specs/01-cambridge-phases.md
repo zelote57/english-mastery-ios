@@ -55,7 +55,7 @@ After `ModelGateView` loads the local curriculum (currently a placeholder for fu
 ## Assessment Scoring Rules
 Each question in a test is graded according to the rubrics in `02-curriculum-skills.md`:
 - **Correct (`+1.0` point):** Exact answer or accepted synonym (`isCorrect = true`).
-- **Incorrect (`0.0` points):** Any answer that does not match an accepted answer after normalization, including spelling mistakes (`isCorrect = false`) → triggers an immediate Spanish feedback sheet in `TestView` and queues the question for the post-test drill. Today the explanation is deterministic; RAG + LLM feedback is planned for Milestone 4.
+- **Incorrect (`0.0` points):** Any answer that does not match an accepted answer after normalization, including spelling mistakes (`isCorrect = false`) → triggers an immediate Spanish feedback sheet in `TestView` and queues the question for the post-test drill. The primary explanation is deterministic, complemented by an experimental secondary on-device RAG + LLM card (`Tutor IA · En pruebas`) under active Milestone 4 validation.
 
 Existing attempts and progress, including historical partial-credit results, remain unchanged.
 
@@ -94,5 +94,5 @@ if skill.phaseId == user.currentPhaseId,
 ```
 
 ## AI Tutor Feedback
-- On each incorrect (`0.0`) answer during a skill assessment in `TestView`, progression pauses and a deterministic Spanish explanation with three headings is stored in `AnswerRecord.ragFeedback` for later review. The on-device RAG + LLM pipeline described in `03-rag-architecture.md` is the Milestone 4 target, not the current behavior.
+- On each incorrect (`0.0`) answer during a skill assessment in `TestView`, progression pauses and the deterministic Spanish explanation is shown immediately at the top of `AssessmentFeedbackSheet` and stored in `AnswerRecord.ragFeedback` for later review. When a compatible device (`Apple6+` GPU, `>= 6 GB` RAM) has the optional local model installed, the on-device RAG + LLM pipeline described in [03-rag-architecture.md](03-rag-architecture.md) streams an experimental secondary explanation (`Tutor IA · En pruebas`) underneath while Milestone 4 evaluation continues.
 - All SwiftUI controls, titles, buttons (e.g., `"Continue"`), and test prompts remain strictly in **English**, while pedagogical error explanations are generated in **Spanish**.

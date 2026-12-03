@@ -23,8 +23,12 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 - The isolated diagnostic benchmark and the separate diagnostic runner have both been validated
   offline on a physical iPhone 14 Pro (`iPhone15,2`). Commit `02fb9d32` completed the full
   `58/58` stratified curriculum suite using `Llama-3.2-3B-Instruct-4bit` (`100%` structural
-  acceptance, `0` crashes/loops, `82.8%` pedagogically useful outputs), motivating targeted
-  `errorHint` improvements and download-resume resilience next.
+  acceptance, `0` crashes/loops, `82.8%` pedagogically useful outputs). Subsequent
+  `errorHint` and download retry improvements require further device validation.
+- Milestone 6 in the [roadmap](06-roadmap-milestones.md)
+  plans reviewed content, a three-skill pilot and paired device evaluation. The 29 externally
+  supplied candidate cards and 87 proposed scenarios are not approved or proven by the existing
+  benchmark. The current diagnostic format cannot represent every proposed scenario.
 
 ## Pipeline Components
 
@@ -106,7 +110,7 @@ linguistically incorrect without sufficient evidence; distinguish an unrecognize
 from a verified error. Keep grading and historical records independent of generated feedback.
 
 ### Hybrid Feedback Strategy (Active Testing)
-> **Status: Active testing (`En pruebas`).** Dual-card rendering (`AssessmentFeedbackSheet.swift`), `Llama-3.2-3B-Instruct-4bit`, `repetitionPenalty: 1.15`, focused context filtering, token/order diff hints, and relaxed structural normalization (`LocalTutor.swift`) achieved `58/58` completion (`82.8%` pedagogically useful) on iPhone 14 Pro (`02fb9d32`). Targeted `errorHint` refinement, download resume handling, and live UI validation remain pending before closing M4.
+> **Status: Active testing (`En pruebas`).** The diagnostic run at `02fb9d32` completed `58/58` cases on iPhone 14 Pro; `82.8%` were judged useful, including responses with minor issues. Subsequent `errorHint` and download retry changes, and the live dual-card UI, require device validation before closing M4.
 
 1. **Preserve Deterministic Feedback as the Primary Anchor:**
    - The deterministic Spanish card (`Tu respuesta` vs. `Una respuesta aceptada` + curated question-specific rule for all 464 questions) remains permanently visible at the top of `AssessmentFeedbackSheet` at `0 ms` and is never replaced or overwritten by experimental LLM output.

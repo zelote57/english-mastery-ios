@@ -4,6 +4,7 @@ struct FeedbackView: View {
     let coordinator: AppCoordinator
     let skill: Skill
     let attempt: Attempt
+    @Environment(\.colorScheme) private var colorScheme
 
     private var missed: [AnswerRecord] {
         attempt.answers.filter { $0.pointsEarned == 0 }
@@ -18,8 +19,10 @@ struct FeedbackView: View {
                     }
 
                     LabeledContent("Score", value: "\(Int(attempt.score * 100))%")
+                        .font(.title2.weight(.bold))
                     LabeledContent("Points", value: "\(attempt.earnedPoints.formatted()) / \(attempt.totalQuestions)")
                 }
+                .listRowBackground(LearningStyle.surface(colorScheme))
                 if !missed.isEmpty {
                     Section("Missed Questions") {
                         ForEach(missed) { answer in
@@ -32,7 +35,15 @@ struct FeedbackView: View {
                             }
                         }
                     }
-                    Button("Practice Missed Questions") { coordinator.appState = .mistakeDrill }
+                    .listRowBackground(LearningStyle.surface(colorScheme))
+                    Section {
+                        Button("Practice Missed Questions") { coordinator.appState = .mistakeDrill }
+                            .buttonStyle(LearningButtonStyle())
+                        Text("Practice does not change your official score.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(LearningStyle.surface(colorScheme))
                 }
                 Section {
                     Button("Retry Test") { coordinator.openTest(for: skill) }
@@ -41,7 +52,10 @@ struct FeedbackView: View {
                     }
                     Button("Back to Home") { coordinator.returnHome() }
                 }
+                .listRowBackground(LearningStyle.surface(colorScheme))
             }
+            .scrollContentBackground(.hidden)
+            .learningScreen()
             .navigationTitle("Results")
         }
     }
@@ -49,6 +63,8 @@ struct FeedbackView: View {
 
 private struct CelebrationView: View {
     @State private var animate = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack {
@@ -60,8 +76,9 @@ private struct CelebrationView: View {
                 .scaleEffect(animate ? 1.2 : 0.8)
         }
         .font(.title2.bold())
-        .foregroundStyle(.green)
+        .foregroundStyle(LearningStyle.secondary(colorScheme))
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.6).repeatCount(3, autoreverses: true)) {
                 animate = true
             }

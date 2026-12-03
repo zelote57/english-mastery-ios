@@ -24,6 +24,7 @@ struct PlacementTestView: View {
             }
             .navigationTitle("Placement Test")
             .navigationBarTitleDisplayMode(.inline)
+            .learningScreen()
             .toolbar {
                 if viewModel.completionOutcome == nil {
                     ToolbarItem(placement: .cancellationAction) {
@@ -78,13 +79,13 @@ private struct PlacementQuestionBody: View {
                 Text(error).font(.footnote).foregroundStyle(.red)
             }
             Button(viewModel.isLastQuestion ? "Finish Placement Test" : "Next", action: onSubmit)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(LearningButtonStyle())
                 .controlSize(.large)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(!viewModel.inputController.canSubmit)
         }
         .padding(20)
-        .background(Color(.systemBackground))
+        .learningScreen()
         .sensoryFeedback(.selection, trigger: viewModel.currentIndex)
     }
 
@@ -94,7 +95,6 @@ private struct PlacementQuestionBody: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             ProgressView(value: viewModel.progressFraction)
-                .tint(.blue)
         }
     }
 }

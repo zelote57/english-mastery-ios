@@ -57,6 +57,8 @@ struct TutorDiagnosticView: View {
             if let status = model.statusMessage { Text(status) }
             if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
         }
+        .scrollContentBackground(.hidden)
+        .learningScreen()
         .navigationTitle("Diagnóstico del tutor")
         .navigationBarBackButtonHidden(model.isRunning)
         .task { await model.prepare() }

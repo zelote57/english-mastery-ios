@@ -5,6 +5,7 @@ struct AssessmentFeedbackSheet: View {
     let request: TutorFeedbackRequest?
     let onContinue: () -> Void
     @State private var generator = TutorFeedbackGenerator()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -12,6 +13,7 @@ struct AssessmentFeedbackSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     FeedbackText(feedback: feedback)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .learningCard()
 
                     if request != nil {
                         ExperimentalTutorCard(generator: generator)
@@ -20,11 +22,13 @@ struct AssessmentFeedbackSheet: View {
                 .padding()
             }
             .navigationTitle("Feedback")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Continue", action: onContinue)
-                }
+            .safeAreaInset(edge: .bottom) {
+                Button("Continue", action: onContinue)
+                    .buttonStyle(LearningButtonStyle())
+                    .padding()
+                    .background(LearningStyle.background(colorScheme))
             }
+            .learningScreen()
         }
         .interactiveDismissDisabled()
         .task {
@@ -89,9 +93,6 @@ private struct ExperimentalTutorCard: View {
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .learningCard()
     }
 }

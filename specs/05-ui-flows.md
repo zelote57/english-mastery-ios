@@ -13,8 +13,17 @@ Milestone 4 also targets question-specific educational fallback explanations and
 equivalent answers. An answer not in the accepted set must not be labelled linguistically
 wrong without evidence.
 
-### Pending Strategy Update (Not Yet Implemented)
-- **Dual-card complementary feedback (`AssessmentFeedbackSheet`):** Currently, an accepted LLM response replaces the deterministic card. Under the planned strategy (**pending implementation**), the curated deterministic card remains permanently visible on top as the authoritative rule, and the LLM response streams into a separate secondary card underneath with a simplified format and an explicit user notice stating that AI feedback is in a **testing phase (`En pruebas`)**.
+The standard flows use a shared warm light/dark palette, native text styles, cards and buttons.
+Assessment inputs remain shared with placement and missed-question practice; feedback keeps the
+deterministic explanation above the experimental tutor. The visual update still requires CI and
+physical-device checks, including Dynamic Type, VoiceOver, Reduce Motion and keyboard layouts.
+
+### Feedback strategy and planned improvements
+`AssessmentFeedbackSheet` keeps the deterministic card visible while the experimental AI
+explanation streams in a separate `Tutor IA · En pruebas` card. Live behavior still requires
+device validation. Milestone 6 in the [roadmap](06-roadmap-milestones.md)
+plans evidence-driven improvements to feedback, model setup and learning UX while retaining the
+offline fallback and the existing language policy.
 
 ## Strict Language Separation Rule
 - **App UI & Assessments (English):** SwiftUI navigation titles, labels, status badges, buttons (`"Start from Scratch"`, `"Take Placement Test"`, `"Start Test"`, `"Continue"`, `"Practice Missed Questions"`, `"Retry Test"`, `"Back to Home"`, `"Next Skill"`), and test prompts are in **English**, except tutor setup and tutor status/error messages, which are in Spanish.

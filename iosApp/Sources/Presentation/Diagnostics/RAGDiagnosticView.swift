@@ -40,6 +40,8 @@ struct RAGDiagnosticView: View {
                     Text(error).foregroundStyle(.red)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .learningScreen()
             .navigationTitle("RAG Diagnostic")
             .fileExporter(
                 isPresented: $showingExporter, document: exportDocument,

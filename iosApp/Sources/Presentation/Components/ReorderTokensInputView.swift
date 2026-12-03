@@ -3,6 +3,7 @@ import SwiftUI
 /// Interactive word-bank and sentence-builder chip trays for `.reorder` questions.
 struct ReorderTokensInputView: View {
     let controller: QuestionInputController
+    @Environment(\.colorScheme) private var colorScheme
 
     private var selectedIds: Set<Int> {
         Set(controller.selectedTokens.map(\.id))
@@ -34,13 +35,13 @@ struct ReorderTokensInputView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     .padding(12)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                    .background(LearningStyle.surface(colorScheme), in: RoundedRectangle(cornerRadius: 12))
             } else {
                 tokenGrid(tokens: controller.selectedTokens, isSelectedTray: true) { token in
                     controller.removeSelectedToken(token)
                 }
                 .padding(8)
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                .background(LearningStyle.surface(colorScheme), in: RoundedRectangle(cornerRadius: 12))
             }
         }
     }
@@ -70,7 +71,7 @@ struct ReorderTokensInputView: View {
                         .padding(.horizontal, 8)
                 }
                 .buttonStyle(.bordered)
-                .tint(isSelectedTray ? .blue : .primary)
+                .tint(isSelectedTray ? LearningStyle.primary(colorScheme) : .primary)
                 .accessibilityLabel(token.text)
                 .accessibilityHint(isSelectedTray ? "Removes word from sentence" : "Adds word to sentence")
             }

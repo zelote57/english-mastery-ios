@@ -11,6 +11,7 @@ struct QuestionInputView: View {
             Text(controller.displayPrompt)
                 .font(.title3.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
+                .learningCard()
 
             switch question.questionType {
             case .multipleChoice:
@@ -26,6 +27,7 @@ struct QuestionInputView: View {
 
 private struct MultipleChoiceOptionsView: View {
     let controller: QuestionInputController
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 12) {
@@ -40,18 +42,18 @@ private struct MultipleChoiceOptionsView: View {
                             .multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isSelected ? .blue : .secondary)
+                            .foregroundStyle(isSelected ? LearningStyle.primary(colorScheme) : .secondary)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(
-                        isSelected ? Color.blue.opacity(0.12) : Color(.secondarySystemBackground),
+                        isSelected ? LearningStyle.primary(colorScheme).opacity(0.12) : LearningStyle.surface(colorScheme),
                         in: RoundedRectangle(cornerRadius: 12)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+                            .stroke(isSelected ? LearningStyle.primary(colorScheme) : LearningStyle.primary(colorScheme).opacity(0.18), lineWidth: isSelected ? 2 : 1)
                     )
                 }
                 .buttonStyle(.plain)
@@ -78,5 +80,6 @@ private struct TextAnswerInputView: View {
                 if controller.canSubmit { onSubmit() }
             }
             .frame(minHeight: 44)
+            .learningCard()
     }
 }

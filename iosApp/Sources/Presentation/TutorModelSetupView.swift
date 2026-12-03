@@ -3,10 +3,14 @@ import SwiftUI
 struct TutorModelSetupView: View {
     let manager: TutorModelManager
     let onContinue: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 20) {
-            Image(systemName: "brain.head.profile").font(.largeTitle)
+            Image(systemName: "brain.head.profile")
+                .font(.largeTitle)
+                .foregroundStyle(LearningStyle.primary(colorScheme))
             Text("Tutor de IA sin conexión").font(.title2.bold())
             Text("Descarga opcional: Llama 3.2 3B de Hugging Face, aproximadamente 1,8 GB. Una vez instalado, genera explicaciones en tu dispositivo sin internet. También puedes usar la app sin el modelo.")
                 .multilineTextAlignment(.center)
@@ -30,7 +34,7 @@ struct TutorModelSetupView: View {
                 Button("Cancelar descarga") { manager.cancelDownload() }
             case .ready:
                 Label("Tutor de IA instalado", systemImage: "checkmark.circle")
-                Button("Continuar", action: onContinue).buttonStyle(.borderedProminent)
+                Button("Continuar", action: onContinue).buttonStyle(LearningButtonStyle())
             case .notInstalled:
                 downloadButtons
             case .failed(let message):
@@ -39,7 +43,9 @@ struct TutorModelSetupView: View {
             }
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        }
+        .learningScreen()
         .task { await manager.refresh() }
     }
 
@@ -48,9 +54,10 @@ struct TutorModelSetupView: View {
             Button("Descargar tutor de IA") {
                 manager.startDownload()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(LearningButtonStyle())
             .disabled(LocalTutor.deviceSupportError() != nil)
             Button("Continuar sin IA", action: onContinue)
+                .buttonStyle(LearningButtonStyle(secondary: true))
         }
     }
 }

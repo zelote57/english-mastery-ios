@@ -4,6 +4,7 @@ struct SkillRowView: View {
     let skill: Skill
     let state: SkillDisplayState
     let onTap: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: onTap) {
@@ -17,16 +18,19 @@ struct SkillRowView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(.secondary)
                     Text(skill.topic)
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(state == .locked ? .secondary : .primary)
                         .multilineTextAlignment(.leading)
+                    Text(stateText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
                 if skill.bestScore > 0 {
                     Text("\(Int(skill.bestScore * 100))%")
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .foregroundStyle(skill.isPassed ? .green : .secondary)
+                        .foregroundStyle(skill.isPassed ? LearningStyle.secondary(colorScheme) : .secondary)
                         .accessibilityLabel("Best score \(Int(skill.bestScore * 100)) percent")
                 }
                 if state != .locked {
@@ -35,41 +39,39 @@ struct SkillRowView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .frame(minHeight: 52)
+            .learningCard()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(state == .locked)
-        .background(Color(.systemBackground))
-        .overlay(alignment: .bottom) {
-            Divider().padding(.leading, 56)
-        }
         .accessibilityLabel(accessibilityLabel)
     }
 
     private var stateIcon: some View {
         switch state {
         case .passed:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.title3)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(LearningStyle.secondary(colorScheme)).font(.title3)
         case .skippedPassed:
-            Image(systemName: "forward.circle.fill").foregroundStyle(.teal).font(.title3)
+            Image(systemName: "forward.circle.fill").foregroundStyle(LearningStyle.secondary(colorScheme)).font(.title3)
         case .available:
-            Image(systemName: "circle").foregroundStyle(.blue).font(.title3)
+            Image(systemName: "circle").foregroundStyle(LearningStyle.primary(colorScheme)).font(.title3)
         case .locked:
             Image(systemName: "lock.circle.fill").foregroundStyle(.gray).font(.title3)
         }
     }
 
     private var accessibilityLabel: String {
-        let stateText: String
-        switch state {
-        case .passed: stateText = "Passed"
-        case .skippedPassed: stateText = "Skipped passed"
-        case .available: stateText = "Available"
-        case .locked: stateText = "Locked"
-        }
         let scoreText = skill.bestScore > 0 ? ", best score \(Int(skill.bestScore * 100))%" : ""
         return "\(skill.topic)\(scoreText), \(stateText)"
+    }
+
+    private var stateText: String {
+        switch state {
+        case .passed: "Passed"
+        case .skippedPassed: "Optional practice"
+        case .available: "Available"
+        case .locked: "Locked"
+        }
     }
 }

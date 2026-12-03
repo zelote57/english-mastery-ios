@@ -4,6 +4,7 @@ import Charts
 struct SkillDetailView: View {
     let coordinator: AppCoordinator
     let skill: Skill
+    @Environment(\.colorScheme) private var colorScheme
 
     private var attempts: [Attempt] {
         coordinator.attempts.filter { $0.skillId == skill.id && $0.attemptType == .skillAssessment }
@@ -17,6 +18,7 @@ struct SkillDetailView: View {
                     LabeledContent("Best score", value: "\(Int(skill.bestScore * 100))%")
                     LabeledContent("Official attempts", value: "\(attempts.count)")
                 }
+                .listRowBackground(LearningStyle.surface(colorScheme))
                 Section("Last 5 attempts") {
                     let recent = Attempt.recentSkillAttempts(for: skill.id, in: attempts)
                     if recent.isEmpty {
@@ -37,9 +39,13 @@ struct SkillDetailView: View {
                         }
                     }
                 }
+                .listRowBackground(LearningStyle.surface(colorScheme))
                 Button("Start Test") { coordinator.openTest(for: skill) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(LearningButtonStyle())
+                    .listRowBackground(LearningStyle.background(colorScheme))
             }
+            .scrollContentBackground(.hidden)
+            .learningScreen()
             .navigationTitle(skill.skillCode)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

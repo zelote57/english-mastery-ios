@@ -3,29 +3,31 @@ import SwiftUI
 /// Initial learner path selection (`Start from Scratch` vs `Take Placement Test`).
 struct OnboardingView: View {
     let coordinator: AppCoordinator
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            headerSection
-            Spacer()
-            if let error = coordinator.errorMessage {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: 24) {
+                headerSection
+                if let error = coordinator.errorMessage {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                }
+                actionButtons
             }
-            actionButtons
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
-        .padding(24)
-        .background(Color(.systemBackground))
+        .learningScreen()
     }
 
     private var headerSection: some View {
         VStack(spacing: 12) {
             Image(systemName: "graduationcap.fill")
                 .font(.system(size: 56))
-                .foregroundStyle(.blue)
+                .foregroundStyle(LearningStyle.primary(colorScheme))
                 .accessibilityHidden(true)
             Text("English Mastery")
                 .font(.largeTitle.bold())
@@ -49,7 +51,7 @@ struct OnboardingView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(LearningButtonStyle())
 
             Button {
                 coordinator.startFromScratch()
@@ -59,11 +61,10 @@ struct OnboardingView: View {
                         .font(.headline)
                     Text("Begin at Phase 1 (A1 Foundation)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(LearningButtonStyle(secondary: true))
         }
     }
 }

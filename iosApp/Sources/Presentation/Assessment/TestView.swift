@@ -16,15 +16,16 @@ struct TestView: View {
             VStack(spacing: 20) {
                 if viewModel.questions.count == 15, let question = viewModel.currentQuestion {
                     Text("Question \(viewModel.currentIndex + 1) of 15")
+                        .font(.headline)
                     ProgressView(value: Double(viewModel.currentIndex + 1), total: 15)
                     ScrollView {
                         QuestionInputView(question: question, controller: viewModel.inputController, onSubmit: submit)
                     }
                     if viewModel.submissions.count > viewModel.currentIndex {
-                        Button("Try Again", action: advance).buttonStyle(.borderedProminent)
+                        Button("Try Again", action: advance).buttonStyle(LearningButtonStyle())
                     } else {
                         Button("Submit", action: submit)
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(LearningButtonStyle())
                             .disabled(!viewModel.inputController.canSubmit)
                     }
                 }
@@ -33,6 +34,7 @@ struct TestView: View {
                 }
             }
             .padding(20)
+            .learningScreen()
             .navigationTitle("Skill Test")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

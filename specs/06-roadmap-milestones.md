@@ -114,7 +114,7 @@ The commit SHA identifies this build; configure and verify a release version bef
 - [x] Simplify `LocalTutor` prompt & validation rules: drop mandatory 3-emoji Markdown headings, pass deterministic error hints + focused RAG context, enable `repetitionPenalty` (`1.15`), and trim gracefully at sentence boundaries
 - [x] Keep `AnswerRecord.ragFeedback` anchored to verified deterministic feedback while LLM feedback remains in testing
 - [ ] Validate persistence & review UX of `ragFeedback` in `FeedbackView` on device (CI XCTest runs and standard `EnglishMastery.ipa` builds are re-enabled; diagnostic IPA build disabled)
-- [ ] Integrate retrieval into the assessment flow and verify appropriate Spanish-interference context for each relevant error
+- [ ] Verify assessment retrieval and appropriate Spanish-interference context for each relevant error
 - [ ] Evaluate post-tuning pedagogical accuracy, equivalent and incorrect responses, persistence, offline behavior,
   failure recovery, latency, and memory on simulator and a physical iPhone before closing
 
@@ -128,16 +128,16 @@ Milestone 4 increments add curated alternatives to preposition and other transla
 question-specific offline rules for all 464 curriculum questions, including the 18 placement
 questions. Placement now gives immediate feedback, which can influence
 subsequent answers. These explanations do not diagnose every possible response, and the
-remaining curriculum still needs review. The next increment connects retrieval and local
-generation to both assessments, retaining the deterministic card for unavailable, failed or
-cancelled generation. Its runtime behavior, pedagogical quality, and physical-device resource
-use are not yet established. Exact metadata filtering still excludes some Spanish-interference
-documents, and structural output checks do not prove generated claims are correct.
-An iPhone 14 Pro test reported a progress indicator remaining at 0%, an interrupted download,
-and AI output rejected by structural validation. The foreground download is not resumable.
-The output was repetitive, exceeded the word limit, was cut off during an example, and
-overgeneralized "it" versus "its". Prompt and validation changes require a new device test;
-they do not guarantee factual correctness. Progress updates also require further investigation.
+remaining curriculum still needs review. Both assessments now attempt retrieval and local
+generation while retaining the deterministic card for unavailable, failed or cancelled
+generation. The live assessment experience and post-tuning quality still need device validation.
+Exact metadata filtering excludes some Spanish-interference documents, and structural output
+checks do not prove generated claims are correct.
+An earlier iPhone 14 Pro test reported a progress indicator remaining at 0%, an interrupted
+download, and AI output rejected by structural validation. The output was repetitive, exceeded
+the word limit, was cut off during an example, and overgeneralized "it" versus "its". Subsequent
+prompt, progress and foreground retry changes require device validation; they do not guarantee
+factual correctness or persistent background downloads.
 The A1 pronouns source was updated after the earlier retrieval benchmark; its previous result
 does not validate the updated corpus, which requires re-running the benchmark.
 
@@ -175,10 +175,11 @@ the actual retrieved chunks, raw generated text or failure, format validation, t
 device, model revision, and hashes of the curriculum, actual indexed corpus files, and suite.
 The bundled cases are synthetic; imported cases also appear in reports and must not contain
 real learner responses or sensitive data. Reports are never uploaded automatically. Structural acceptance
-does not establish linguistic or pedagogical quality. The foreground download is not resumable,
-and both download progress and the new safety and measurement workflow require physical-device
-testing. No generated explanation should be accepted as pedagogically correct solely because
-its structure passes validation.
+does not establish linguistic or pedagogical quality. Foreground transient-error retries use
+resume data when available, but downloads do not persist across app suspension. Download
+progress and the updated safety and measurement workflow require physical-device testing.
+No generated explanation should be accepted as pedagogically correct solely because its
+structure passes validation.
 
 The tutor now supplies separate system and user chat messages and records the reason for format
 rejection. The physical-device run still needs to establish whether this improves output; a
@@ -201,10 +202,98 @@ On the diagnostic run for commit `45a9314` (`Qwen2.5-1.5B-Instruct-4bit`), `33` 
 - [ ] TestFlight beta
 - [ ] App Store submission
 
+### 📚 Milestone 6 — Pedagogical Quality, Curriculum & Learning Experience
+
+**Status: planned.** This improvement milestone builds on the unfinished Milestone 4 work and
+precedes the Milestone 5 release. It does not mark either milestone as complete. Its objective
+is more accurate, useful, varied offline learning, supported by reviewed content and evidence,
+not merely structurally valid AI responses.
+
+#### Starting evidence and constraints
+- The `02fb9d32` iPhone 14 Pro diagnostic completed 58 synthetic, stratified cases: 35 were
+  assessed as accurate, 13 as useful with minor issues, and 10 as serious errors. This is a
+  nonrandom sample, not a population-wide accuracy estimate. Later prompt changes require
+  a new paired evaluation; structural acceptance alone is not a quality measure.
+- The current bank has 464 questions, 16 per skill. A 15-question assessment drawn from a
+  16-question skill bank necessarily overlaps another such assessment by at least 14 questions.
+  Knowledge documents do not add assessment questions.
+- The separately supplied candidate package contains 29 Markdown cards matching the curriculum
+  skill codes and 87 proposed scenarios. Matching names do not establish pedagogical accuracy,
+  licensing or successful execution. The detailed licensing and executed-test reports were not
+  among the supplied files; obtain them if they exist. The package is not yet approved or
+  incorporated into the app.
+- The bundled corpus is selected by `knowledge-base/manifest.json` path, phase and topic, not
+  by YAML or skill code. The current English word embedding, restrictive filters, chunking and
+  focused context must be evaluated with any new Spanish-language material rather than assumed
+  to retrieve or preserve it correctly.
+
+#### Work plan
+- [ ] Establish a reproducible baseline from the current build: record commit, corpus and suite
+  hashes, model revision, device and iOS version, relevant settings and reviewed case outcomes.
+  Separate retrieval, structural acceptance and human pedagogical judgments.
+- [ ] Review provenance and reuse rights for candidate material, including licensing, attribution
+  and commercial or share-alike restrictions where applicable. Record source URLs, dates,
+  reviewer and disposition; free access and an AI claim of originality do not establish
+  redistribution rights. Do not ship unapproved text.
+- [ ] Pilot reviewed content for `A2_ADV-01` prepositions, `B2_INIT-01` third/mixed conditionals
+  and `B1_INT-03` gerunds/infinitives. Review claims and examples in context, including missing
+  `have`, changed meaning in mixed conditionals and valid alternatives; avoid categorical
+  grammar claims unsupported by the context.
+- [ ] Adapt approved pilot content to the existing Markdown corpus and manifest without replacing
+  unrelated material. Test actual device tokenization, chunk boundaries, top-2 retrieval and
+  the context that reaches the model; assess whether relevant Spanish-interference material is
+  included. Change retrieval only when the evidence warrants it.
+- [ ] Convert reviewed scenarios into structured, executable synthetic fixtures including
+  question ID and text, type, context, response, accepted answers, expected grading and
+  pedagogical judgment. Cover spelling, missing/extra tokens, word order, equivalent answers,
+  ambiguous answers and incorrect rules. Review the 87 proposals rather than assuming they pass.
+  Extend the diagnostic format if needed: the current format permits only one zero-point
+  response per unique question, so it cannot represent all these scenarios.
+- [ ] Add deterministic unit tests for grading, fixture validation, retrieval, prompt/context
+  construction and failure handling. Keep LLM explanation evaluation separate from official
+  scoring; unit tests with mocks do not establish real model quality.
+- [ ] Compare baseline and pilot on the same reviewed pilot cases and, for broader regression,
+  the existing 58-case suite where still applicable. Record retrieved chunks, generated outputs,
+  format results, per-case human judgments, errors, latency, memory and thermal state. Define
+  numerical thresholds and the review rubric before running the comparison; report incomplete
+  cases and differences, not just averages. Escalate only if the agreed thresholds are met
+  and no reviewed pilot case has a serious pedagogical error.
+- [ ] Restore a diagnostic IPA workflow when device testing is needed; it is currently disabled
+  in CI. Keep diagnostics separate from the standard app, use synthetic data, export reports
+  locally without automatic upload, and retain foreground checkpoint/cooling behavior. Verify
+  installation, model download and resumption on the actual device; iOS background execution
+  is not guaranteed.
+- [ ] Improve the tutor prompt and feedback presentation based on observed failures: identify
+  the actual mistake, give a relevant rule and contextual example, and avoid unsupported
+  claims or repetitive filler. Preserve the immediate deterministic card, experimental AI
+  labeling, offline operation and cancellation/fallback while quality remains unverified.
+- [ ] Audit the bank and reviewed equivalent answers across all skills; plan and add varied,
+  unambiguous questions in reviewed batches. Measure repeat overlap and coverage before and
+  after expansion. Preserve binary deterministic grading, strict spelling, placement behavior,
+  stable IDs, historical scores and drill isolation; do not generate or grade official questions
+  with the LLM at runtime.
+- [ ] Improve the learning UI/UX incrementally using device feedback: clarity of progress,
+  model setup and download states, actionable feedback, accessibility and visual consistency.
+  Preserve the existing language policy and offline paths; evaluate changes rather than
+  claiming parity with another product.
+- [ ] Expand approved content and tests from the pilot to all 29 skills in reviewed batches,
+  rerunning regression checks. Record outstanding risks and evidence for each batch.
+
+#### Completion gates
+- [ ] All distributed new content has traceable, compatible reuse rights and documented
+  pedagogical review; all 29 skills have reviewed coverage.
+- [ ] Reviewed automated cases cover the agreed scenarios, CI builds and tests pass, and
+  baseline-versus-improved device reports meet the thresholds fixed before execution.
+  Human review confirms the intended pedagogical outcome; format validation alone is insufficient.
+- [ ] The expanded bank and UX changes have documented before/after evidence and no loss of
+  existing learner progress or scores. Offline, unsupported-device and inference-failure paths
+  remain usable. Unmet gates stay open with their evidence and limitations.
+
 ## Priorities
 > **P0:** Milestones 0-2 (functional app without AI)
 > **P1:** Milestones 3-4 (RAG + on-device LLM)
-> **P2:** Milestone 5 (polish and launch)
+> **P2:** Milestone 6 (pedagogical quality, curriculum and learning experience; alongside remaining Milestone 4 work)
+> **P3:** Milestone 5 (final polish and launch after improvement and release gates)
 
 Curriculum version 7 adds reviewed alternatives for selected translations. Existing installations reconcile bundled
 content transactionally on launch; attempts and their original scores remain unchanged.

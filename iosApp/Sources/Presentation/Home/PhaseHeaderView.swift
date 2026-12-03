@@ -3,9 +3,10 @@ import SwiftUI
 struct PhaseHeaderView<Content: View>: View {
     let phase: Phase
     @ViewBuilder let content: () -> Content
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(phase.level.rawValue)
                     .font(.caption)
@@ -28,9 +29,8 @@ struct PhaseHeaderView<Content: View>: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(.systemGroupedBackground))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 4)
 
             content()
         }
@@ -38,21 +38,20 @@ struct PhaseHeaderView<Content: View>: View {
 
     private var phaseColor: Color {
         switch phase.status {
-        case .completed: .green
-        case .skippedPassed: .teal
-        case .available: .blue
-        case .locked: .gray
+        case .completed, .skippedPassed: LearningStyle.secondary(colorScheme)
+        case .available: LearningStyle.primary(colorScheme)
+        case .locked: .secondary
         }
     }
 
     private var phaseStatusIcon: some View {
         switch phase.status {
         case .completed:
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(LearningStyle.secondary(colorScheme))
         case .skippedPassed:
-            Image(systemName: "forward.fill").foregroundStyle(.teal)
+            Image(systemName: "forward.fill").foregroundStyle(LearningStyle.secondary(colorScheme))
         case .available:
-            Image(systemName: "circle.fill").foregroundStyle(.blue)
+            Image(systemName: "circle.fill").foregroundStyle(LearningStyle.primary(colorScheme))
         case .locked:
             Image(systemName: "lock.fill").foregroundStyle(.gray)
         }

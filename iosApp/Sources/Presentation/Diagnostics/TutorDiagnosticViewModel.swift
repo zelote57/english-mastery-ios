@@ -52,6 +52,20 @@ final class TutorDiagnosticViewModel {
         }
     }
 
+    func selectSuite(pilot: Bool) async {
+        do {
+            guard let runner else { throw TutorDiagnosticError.missingResource("diagnóstico") }
+            if pilot {
+                suite = try await runner.pilotSuite()
+            } else {
+                suite = try await runner.defaultSuite()
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func run(new: Bool) {
         if let supportError = LocalTutor.deviceSupportError() {
             errorMessage = supportError

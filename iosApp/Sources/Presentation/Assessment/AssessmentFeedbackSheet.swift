@@ -64,10 +64,6 @@ private struct ExperimentalTutorCard: View {
             case .generating(let stage):
                 ProgressView(stage.rawValue + "…")
                     .padding(.top, 4)
-                if !generator.streamedText.isEmpty {
-                    Text(generator.streamedText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
             case .finished:
                 if let output = generator.output {
                     FeedbackText(feedback: output)

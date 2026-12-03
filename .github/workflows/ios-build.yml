@@ -118,9 +118,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee .ci-logs/text/05-standard-build.log
 
-      # Disabled while testing the main English Mastery app IPA and unit tests.
       - name: Build unsigned diagnostic IPA
-        if: false
+        if: contains(github.event.head_commit.message, '[diagnostic-ipa]')
         run: |
           set -o pipefail
           xcodebuild build \
@@ -150,7 +149,7 @@ jobs:
           shasum -a 256 .ci-ipa/EnglishMastery-Diagnostic.ipa >> .ci-ipa/build-info.txt
 
       - name: Upload unsigned diagnostic IPA
-        if: false
+        if: contains(github.event.head_commit.message, '[diagnostic-ipa]')
         uses: actions/upload-artifact@v7
         with:
           name: rag-diagnostic-ipa-${{ github.run_number }}

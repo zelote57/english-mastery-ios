@@ -13,7 +13,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   a limited substring-based sample, not proof of semantic relevance for all responses.
 - Placement and skill assessments show an immediate deterministic Spanish explanation with
   question-specific rules for all 464 curriculum questions. If a compatible device (`Apple6+` GPU,
-  `>= 6 GB` RAM) has the optional local model installed, the app also streams an experimental
+  `>= 6 GB` RAM) has the optional local model installed, the app also generates an experimental
   LLM explanation in a secondary `Tutor IA · En pruebas` card below it; failed, invalid, or
   cancelled generations leave the authoritative deterministic card intact. While AI feedback
   remains in active testing, `AnswerRecord.ragFeedback` preserves the deterministic explanation.
@@ -26,7 +26,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
   acceptance, `0` crashes/loops, `82.8%` pedagogically useful outputs). Subsequent
   `errorHint` and download retry improvements require further device validation.
 - Milestone 6 in the [roadmap](06-roadmap-milestones.md)
-  plans reviewed content, a three-skill pilot and paired device evaluation. The 29 externally
+  includes a three-skill pilot awaiting pedagogical review and paired device evaluation. The 29 externally
   supplied candidate cards and 87 proposed scenarios are not approved or proven by the existing
   benchmark. The current diagnostic format cannot represent every proposed scenario.
 
@@ -83,7 +83,7 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
     - **Download behavior:** two transient `NSURLErrorDomain -1005` (`"The network connection was lost"`) failures occurred on `us.aws.cdn.hf.co` (with `NSURLSessionDownloadTaskResumeData` present) before completing on the 3rd attempt in ~82 s, confirming the need for resume/retry handling.
     - **Pedagogical audit (`58` cases):** **35/58 (60.3%)** clear and accurate, **13/58 (22.4%)** centrally useful with minor wording/terminology flaws (**48/58 = 82.8%** usable), and **10/58 (17.2%)** serious errors/hallucinations (`0` `"identical answer"` claims): 3 `.reorder` positional inversions (`CFCB58ED`, `4512CA80`, `A8CA3EDC`) tied to `"posición 1"` wording, 4 omitted-token / synthetic `'x'`-prefix typo confusions (`7CF8657F`, `D424BF19`, `A7AA537C`, `16BDA85A`), and 3 grammar confusions (`CAC326DE` `at` as surface, `135F730E` `were` as present continuous, `6CCEA60D` inverted `wish + past simple`).
 - **Prompt & Non-blocking Execution:**
-  - Streams tokens into the secondary UI card while keeping `GPU.set(cacheLimit: 4 MB)`, `maxKVSize: 1024`, `maxTokens: 140`, `repetitionPenalty: 1.15`, `repetitionContextSize: 32`, and `prefillStepSize: 128`.
+  - Shows generation progress without displaying partial, unvalidated text, while keeping `GPU.set(cacheLimit: 4 MB)`, `maxKVSize: 1024`, `maxTokens: 140`, `repetitionPenalty: 1.15`, `repetitionContextSize: 32`, and `prefillStepSize: 128`.
   - When a curated `QuestionFeedback.rule(for:)` exists, `LocalTutor.focusedContext` strips unrelated `- ❌` / `- ✅` example lines and headings (keeping concise explanatory prose up to ~120 words), while `LocalTutor.errorHint` supplies token or positional word-order diffs.
 
 ### Planned Next Improvements
@@ -101,8 +101,8 @@ Retrieval-Augmented Generation pipeline that runs **100% on-device** (iPhone 13 
 2. Query is built: `"Grammar rule for {skill.topic} and error: {userAnswer} instead of {correctAnswer}"`.
 3. **Top-2 most relevant chunks** are retrieved from the `VectorStore` via cosine similarity, then filtered by `focusedContext` when a verified rule is already present.
 4. Prompt is assembled with `verifiedRule`, deterministic `errorHint`, focused `context`, `question.prompt`, `answer`, and `question.correctAnswer`.
-5. On-device LLM streams a brief plain-Spanish explanation (target 2–3 sentences, max 80–150 words) without mandatory Markdown headings. Structural validation trims cleanly to sentence boundaries if needed and rejects prompt-scaffolding echoes, excessive length, or unrecoverable repetition loops; it does not establish pedagogical correctness.
-6. The deterministic card appears immediately at `0 ms` and remains permanently anchored on top. While the experimental AI tutor is under active device evaluation, streamed and accepted output renders in a secondary **"Tutor IA · En pruebas"** card below it, while `AnswerRecord.ragFeedback` stays anchored to the verified deterministic explanation. **"Continue"** cancels pending work; late results cannot affect prior answers or scores.
+5. On-device LLM generates a brief plain-Spanish explanation (target 2–3 sentences, max 80 words) without mandatory Markdown headings. The instructions request the specific difference, a pattern-recognition tip, preservation of meaning and time, and caution about unverified alternatives. Structural validation trims cleanly to sentence boundaries if needed and rejects prompt-scaffolding echoes, excessive length, or unrecoverable repetition loops; it allows up to 150 words and does not establish pedagogical correctness.
+6. The deterministic card appears immediately at `0 ms` and remains permanently anchored on top. While the experimental AI tutor is under active device evaluation, only structurally accepted output renders in a secondary **"Tutor IA · En pruebas"** card below it, while `AnswerRecord.ragFeedback` stays anchored to the verified deterministic explanation. **"Continue"** cancels pending work; late results cannot affect prior answers or scores.
 
 The fallback should explain the question's rule with a relevant contrast and example when
 reviewed material is available. If an answer is not in the accepted set, do not claim it is

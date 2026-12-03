@@ -235,6 +235,27 @@ final class RAGPipelineTests: XCTestCase {
         XCTAssertEqual(topThree, cases.count)
     }
 
+    func testPilotEvidenceReachesFocusedContextWithNativeRetrieval() async throws {
+        let index = KnowledgeIndex()
+        do {
+            try await index.index(KnowledgeCorpus.load())
+            let cases: [(PhaseLevel, String, String, String, String)] = [
+                (.a2Adv, "Prepositions of place/time", "in", "at", "clock time"),
+                (.b1Int, "Gerunds vs infinitives", "to read", "reading", "enjoy reading"),
+                (.b2Init, "3rd & mixed conditionals", "wouldn't", "wouldn't have", "wouldn't have")
+            ]
+            for (level, topic, answer, expected, evidence) in cases {
+                let query = "Grammar rule for \(topic) and error: \(answer) instead of \(expected)"
+                let chunks = Array(try await index.search(query, level: level, topic: topic).prefix(2))
+                XCTAssertFalse(chunks.isEmpty, topic)
+                let focused = LocalTutor.focusedContext(from: chunks, hasVerifiedRule: true)
+                XCTAssertTrue(focused.localizedCaseInsensitiveContains(evidence), "\(topic): \(focused)")
+            }
+        } catch NaturalLanguageEmbedding.EmbeddingError.unavailable {
+            throw XCTSkip("English word embeddings are not available on this simulator.")
+        }
+    }
+
     func testDiagnosticReportUsesSharedBenchmarkAndExportsOnlyDiagnosticData() async throws {
         let report = await RAGDiagnosticRunner().run(offlineConfirmed: true)
         XCTAssertEqual(report.results.count, RAGBenchmark.cases.count)

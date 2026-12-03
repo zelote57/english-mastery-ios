@@ -20,7 +20,7 @@ physical-device checks, including Dynamic Type, VoiceOver, Reduce Motion and key
 
 ### Feedback strategy and planned improvements
 `AssessmentFeedbackSheet` keeps the deterministic card visible while the experimental AI
-explanation streams in a separate `Tutor IA · En pruebas` card. Live behavior still requires
+explanation appears after structural validation in a separate `Tutor IA · En pruebas` card. Live behavior still requires
 device validation. Milestone 6 in the [roadmap](06-roadmap-milestones.md)
 plans evidence-driven improvements to feedback, model setup and learning UX while retaining the
 offline fallback and the existing language policy.
@@ -113,7 +113,7 @@ App Launch
 ### 5. `TestView`
 - Serves 15 questions one at a time with randomized question order and randomized `Question.distractors`.
 - Progress bar: `Question X of 15`.
-- **Immediate Wrong-Answer Interruption:** On a `0.0` pt error (`pointsEarned == 0.0`), test progression pauses immediately and presents `AssessmentFeedbackSheet`: an authoritative deterministic Spanish card renders immediately at the top (sourced from `QuestionFeedback` and saved to `AnswerRecord.ragFeedback`), while a secondary experimental `"Tutor IA · En pruebas"` card below streams the on-device RAG + LLM explanation asynchronously when a compatible local model is installed. Progression remains paused until the user taps the English **"Continue"** button (cancelling any in-flight generation).
+- **Immediate Wrong-Answer Interruption:** On a `0.0` pt error (`pointsEarned == 0.0`), test progression pauses immediately and presents `AssessmentFeedbackSheet`: an authoritative deterministic Spanish card renders immediately at the top (sourced from `QuestionFeedback` and saved to `AnswerRecord.ragFeedback`), while a secondary experimental `"Tutor IA · En pruebas"` card shows progress and then the structurally accepted on-device RAG + LLM explanation when a compatible local model is installed. Partial output is not shown. Progression remains paused until the user taps the English **"Continue"** button (cancelling any in-flight generation).
 - Spelling errors score `0.0` and follow the same feedback and missed-question drill flow as other errors.
 
 ### 6. `FeedbackView` & `MistakeDrillView`

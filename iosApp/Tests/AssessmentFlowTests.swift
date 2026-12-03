@@ -317,6 +317,28 @@ final class AssessmentFlowTests: XCTestCase {
         )
     }
 
+    func testTutorPromptUsesSpecificDifferenceAndPreservesTime() {
+        let question = Question(
+            skillId: UUID(), prompt: "If you had reminded me, I ___ forgotten.",
+            correctAnswer: "wouldn't have", questionType: .multipleChoice
+        )
+        let prompt = LocalTutor.buildPrompt(
+            question: question, answer: "wouldn't",
+            verifiedRule: "A past result uses would have and a past participle.",
+            context: "The result is in the past."
+        )
+        XCTAssertTrue(prompt.contains("Faltó 'have'"))
+        XCTAssertTrue(prompt.contains("Respuesta escrita: wouldn't"))
+        XCTAssertTrue(prompt.contains("Respuesta aceptada: wouldn't have"))
+        XCTAssertTrue(prompt.contains("The result is in the past."))
+        XCTAssertTrue(LocalTutor.instructions.contains("tiempo del enunciado"))
+        XCTAssertTrue(LocalTutor.instructions.contains("alternativa es incorrecta sin evidencia"))
+        XCTAssertEqual(
+            LocalTutor.outputError("Explica la diferencia en esta pregunta y cómo reconocer el patrón."),
+            "repitió el prompt"
+        )
+    }
+
     func testAnimalPronounFallbackContrastsSubjectAndPossessive() throws {
         let id = try XCTUnwrap(UUID(uuidString: "73cd2535-87d6-5c0b-8035-964c513aea02"))
         let rule = try XCTUnwrap(QuestionFeedback.rule(for: id))

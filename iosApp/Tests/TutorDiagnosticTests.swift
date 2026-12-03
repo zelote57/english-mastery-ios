@@ -22,6 +22,16 @@ final class TutorDiagnosticTests: XCTestCase {
         XCTAssertEqual(Set(selected.map(\.skillId)), Set(seed.skills.map(\.id)))
         XCTAssertTrue(seed.skills.allSatisfy { skill in selected.filter { $0.skillId == skill.id }.count == 2 })
         XCTAssertEqual(Set(selected.map(\.questionType)), Set([.multipleChoice, .fillBlank, .translation, .reorder]))
+        let pilot = try await runner.pilotSuite()
+        let pilotSkills = Set(seed.skills.filter {
+            ["A2_ADV-01", "B1_INT-03", "B2_INIT-01"].contains($0.skillCode)
+        }.map(\.id))
+        let pilotQuestions = seed.questions.filter { pilotSkills.contains($0.skillId) }
+        let expected = suite.cases.filter { item in pilotQuestions.contains { $0.id == item.questionID } }
+        XCTAssertEqual(pilot.cases.count, 6)
+        XCTAssertEqual(pilot.cases.map(\.questionID), expected.map(\.questionID))
+        XCTAssertEqual(pilot.cases.map(\.answer), expected.map(\.answer))
+        try await runner.validate(pilot)
         let question = try XCTUnwrap(seed.questions.first { $0.id == suite.cases[0].questionID })
         var cases = suite.cases
         cases[0] = .init(questionID: question.id, answer: question.correctAnswer, origin: "imported")
@@ -66,13 +76,40 @@ final class TutorDiagnosticTests: XCTestCase {
         let encoded = try JSONEncoder().encode(reloaded)
         var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         var legacyResults = try XCTUnwrap(legacy["results"] as? [[String: Any]])
-        for index in legacyResults.indices { legacyResults[index].removeValue(forKey: "measurement") }
+        for index in legacyResults.indices {
+            legacyResults[index].removeValue(forKey: "measurement")
+            legacyResults[index].removeValue(forKey: "effectiveContext")
+        }
         legacy["results"] = legacyResults
         legacy.removeValue(forKey: "inProgress")
         let oldData = try JSONSerialization.data(withJSONObject: legacy)
         let decoded = try JSONDecoder().decode(TutorDiagnosticReport.self, from: oldData)
         XCTAssertEqual(decoded.results.count, 3)
         XCTAssertNil(decoded.results[0].measurement)
+        XCTAssertNil(decoded.results[0].effectiveContext)
+    }
+
+    func testReportIncludesEffectiveContextForCompletedCase() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let runner = try TutorDiagnosticRunner(checkpoint: directory.appendingPathComponent("report.json"))
+        let suite = try await runner.pilotSuite()
+        let report = try await runner.start(suite: suite)
+        let chunk = KnowledgeChunk(
+            sourceFile: "test.md", content: "# Title\n\nA useful rule.\n\n- ❌ An unrelated example.",
+            level: .a2Adv, topic: "Test", chunkIndex: 0
+        )
+        let completed = try await runner.runBatch(
+            report: report, limit: 1,
+            explain: { _, _, _, _, _, retrieved in
+                await retrieved([chunk])
+                return "synthetic output"
+            },
+            progress: { _ in }, updated: { _ in }
+        )
+        let result = try XCTUnwrap(completed.results.first)
+        XCTAssertEqual(result.context.first?.content, chunk.content)
+        XCTAssertEqual(result.effectiveContext, "A useful rule.")
     }
 
     func testThermalPressureStopsDiagnostic() {

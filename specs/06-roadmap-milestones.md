@@ -204,7 +204,7 @@ On the diagnostic run for commit `45a9314` (`Qwen2.5-1.5B-Instruct-4bit`), `33` 
 
 ### 📚 Milestone 6 — Pedagogical Quality, Curriculum & Learning Experience
 
-**Status: planned.** This improvement milestone builds on the unfinished Milestone 4 work and
+**Status: in progress.** This improvement milestone builds on the unfinished Milestone 4 work and
 precedes the Milestone 5 release. It does not mark either milestone as complete. Its objective
 is more accurate, useful, varied offline learning, supported by reviewed content and evidence,
 not merely structurally valid AI responses.
@@ -226,6 +226,35 @@ not merely structurally valid AI responses.
   by YAML or skill code. The current English word embedding, restrictive filters, chunking and
   focused context must be evaluated with any new Spanish-language material rather than assumed
   to retrieve or preserve it correctly.
+
+#### Pilot implementation and device procedure
+- Three existing English corpus documents now include targeted clarifications inspired by the
+  proposed pilot topics: weekend variants, verb-pattern meaning, and a negative past conditional
+  requiring `have`. These are independently worded additions, not imports of the supplied
+  cards. Consulted on 2026-12-03: [time prepositions](https://dictionary.cambridge.org/grammar/british-grammar/at-on-and-in-time),
+  [verb patterns](https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-infinitive-or-verb-ing)
+  and [conditionals](https://dictionary.cambridge.org/grammar/british-grammar/conditionals-if).
+  They are references, not content redistributed from those pages. Teacher review and the
+  supplied package's reuse rights remain open.
+- The diagnostic offers the original 58-case suite and a six-case subset covering the three
+  pilot skills (two existing cases per skill). Both use the same question IDs and answers as
+  before; neither is a random or representative sample. The six cases do not cover the
+  proposed equivalent-answer or ambiguous scenarios, which remain unsupported by suite v1.
+  Each successful or structurally rejected generation records the retrieved chunks and
+  `effectiveContext` reconstructed with the same filtering as the tutor. Older reports
+  without that field remain readable; a failure before output leaves it absent.
+- A push whose head commit includes `[diagnostic-ipa]` builds and uploads the unsigned
+  diagnostic IPA in addition to the normal tests and standard IPA. The separate bundle ID
+  and model storage remain unchanged. After installation and a separate model download,
+  disconnect the network, select the six-case pilot, confirm offline mode and start a new
+  report. Keep the app in the foreground; export JSON before replacing an existing report.
+  Cooling resumes automatically while the app stays active, but does not guarantee safe
+  temperatures; pause and unplug the device if it becomes hot.
+- Compare the same IDs and answers against the prior report, recording per-case accuracy,
+  specific error, temporal meaning, actionable advice, latency, memory and thermal state.
+  An accepted format is not proof of pedagogical correctness. The earlier baseline used a
+  different build and corpus; document differences and obtain an agreed human-review rubric
+  and numerical thresholds before claiming improvement or expanding the pilot.
 
 #### Work plan
 - [ ] Establish a reproducible baseline from the current build: record commit, corpus and suite
@@ -258,8 +287,8 @@ not merely structurally valid AI responses.
   numerical thresholds and the review rubric before running the comparison; report incomplete
   cases and differences, not just averages. Escalate only if the agreed thresholds are met
   and no reviewed pilot case has a serious pedagogical error.
-- [ ] Restore a diagnostic IPA workflow when device testing is needed; it is currently disabled
-  in CI. Keep diagnostics separate from the standard app, use synthetic data, export reports
+- [ ] Verify the restored opt-in diagnostic IPA workflow and device installation. Keep
+  diagnostics separate from the standard app, use synthetic data, export reports
   locally without automatic upload, and retain foreground checkpoint/cooling behavior. Verify
   installation, model download and resumption on the actual device; iOS background execution
   is not guaranteed.

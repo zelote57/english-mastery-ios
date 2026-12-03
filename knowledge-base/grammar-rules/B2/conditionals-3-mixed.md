@@ -1,6 +1,6 @@
 # B2_INIT: Third and mixed conditionals
 
-The third conditional commonly describes an unreal past condition and its unreal past result: **if + past perfect, would have + past participle**. “If I had studied, I would have passed” presents both studying and passing as contrary to the past facts. Other modals such as **could have** or **might have** can express ability or possibility instead of a certain result.
+The third conditional commonly describes an unreal past condition and its unreal past result: **if + past perfect, would have + past participle**. “If I had studied, I would have passed” presents both studying and passing as contrary to the past facts. A negative past result also needs **have**: “If you had reminded me, I wouldn't have forgotten.” Do not remove **have** before the past participle. Other modals such as **could have** or **might have** can express ability or possibility rather than the same degree of certainty.
 
 A mixed conditional can connect different times. **If + past perfect, would + base verb** can describe an unreal past cause and a present result: “If I had taken that job, I would live in Paris now.” Conversely, “If I were more careful, I wouldn't have made that mistake” links a hypothetical present characteristic to a past result.
 

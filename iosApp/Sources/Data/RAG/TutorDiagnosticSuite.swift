@@ -64,6 +64,7 @@ struct TutorDiagnosticReport: Codable, Sendable {
         let answer: String
         let origin: String
         let context: [KnowledgeChunk]
+        let effectiveContext: String?
         let output: String?
         let structuralValidation: String
         let error: String?
@@ -197,6 +198,22 @@ actor TutorDiagnosticRunner {
         }
     }
 
+    func pilotSuite() throws -> TutorDiagnosticSuite {
+        let full = try defaultSuite()
+        let pilotSkills = Set(seed.skills.filter {
+            ["A2_ADV-01", "B1_INT-03", "B2_INIT-01"].contains($0.skillCode)
+        }.map(\.id))
+        let questionSkills = Dictionary(uniqueKeysWithValues: seed.questions.map { ($0.id, $0.skillId) })
+        let suite = TutorDiagnosticSuite(version: 1, cases: full.cases.filter {
+            questionSkills[$0.questionID].map { pilotSkills.contains($0) } ?? false
+        })
+        guard pilotSkills.count == 3, suite.cases.count == 6 else {
+            throw TutorDiagnosticError.invalidSuite("faltan casos del piloto")
+        }
+        try validate(suite)
+        return suite
+    }
+
     func load() throws -> TutorDiagnosticReport? {
         guard FileManager.default.fileExists(atPath: checkpoint.path) else { return nil }
         return try JSONDecoder().decode(TutorDiagnosticReport.self, from: Data(contentsOf: checkpoint))
@@ -311,7 +328,11 @@ actor TutorDiagnosticRunner {
                 questionID: question.id, skill: skill.skillCode, level: phase.level, questionType: question.questionType,
                 prompt: question.prompt,
                 correctAnswer: question.correctAnswer, answer: item.answer, origin: item.origin,
-                context: chunks, output: output, structuralValidation: validation, error: failure,
+                context: chunks,
+                effectiveContext: output == nil ? nil : LocalTutor.focusedContext(
+                    from: chunks, hasVerifiedRule: QuestionFeedback.rule(for: question.id) != nil
+                ),
+                output: output, structuralValidation: validation, error: failure,
                 durationMilliseconds: (ProcessInfo.processInfo.systemUptime - start) * 1_000,
                 measurement: measurement
             ))

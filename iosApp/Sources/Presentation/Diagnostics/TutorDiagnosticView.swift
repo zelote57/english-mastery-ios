@@ -18,7 +18,7 @@ struct TutorDiagnosticView: View {
                 Text("Después de descargar el modelo, desactiva internet. Mantén la app abierta: iOS puede suspender la prueba en segundo plano.")
                 Toggle("Confirmo que el dispositivo está sin conexión", isOn: $model.offlineConfirmed)
                     .disabled(model.isRunning)
-                Text("La muestra predeterminada tiene 58 casos. Entre lotes de hasta 6, la app espera 30 segundos con estado térmico nominal antes de continuar automáticamente.")
+                Text("La muestra predeterminada tiene 58 casos; también puedes elegir el piloto de 6 casos. Entre lotes de hasta 6, la app espera 30 segundos con estado térmico nominal antes de continuar automáticamente.")
                 Text("Si el teléfono se calienta, pausa la prueba y desconéctalo. La protección térmica no garantiza evitar cierres o calentamiento.")
                 Text("Si cambias de app, la prueba se pausa y debes reanudarla manualmente.")
                 if model.isRunning {
@@ -48,6 +48,13 @@ struct TutorDiagnosticView: View {
                 }
             }
             Section("Escenarios") {
+                Button("Usar piloto de 6 casos") { Task { await model.selectSuite(pilot: true) } }
+                    .disabled(model.isRunning)
+                Button("Usar muestra completa de 58 casos") { Task { await model.selectSuite(pilot: false) } }
+                    .disabled(model.isRunning)
+                if let suite = model.suite {
+                    LabeledContent("Preparados para informe nuevo", value: "\(suite.cases.count)")
+                }
                 Button("Importar escenarios JSON") { showingImporter = true }.disabled(model.isRunning)
                 Button("Exportar escenarios JSON") { export(model.exportSuite(), name: "tutor-diagnostic-scenarios") }
                     .disabled(model.suite == nil)
